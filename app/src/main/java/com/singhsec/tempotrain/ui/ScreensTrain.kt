@@ -40,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -322,6 +324,7 @@ fun RoutineDetailScreen(
 @Composable
 fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Unit) {
     val active by vm.active.collectAsState()
+    KeepScreenOn()
     val settings by vm.settings.collectAsState()
     val unit = unitOf(settings.unit)
     val context = LocalContext.current
@@ -416,7 +419,9 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         containerColor = if (set.done) MaterialTheme.colorScheme.surfaceVariant
                                          else MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = set.done, onCheckedChange = { checked ->
+                        Checkbox(checked = set.done, modifier = Modifier.semantics {
+                            contentDescription = "Mark ${set.exerciseName} set ${set.setIndex} done"
+                        }, onCheckedChange = { checked ->
                             set.done = checked
                             if (checked) {
                                 set.completedAt = System.currentTimeMillis()

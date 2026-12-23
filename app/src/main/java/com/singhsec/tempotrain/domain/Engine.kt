@@ -23,7 +23,9 @@ object Units {
     }
     fun format(kg: Double, unit: WeightUnit): String {
         val v = display(kg, unit)
-        val s = if (v == v.roundToInt().toDouble()) v.roundToInt().toString() else String.format("%.1f", v)
+        val s = if (v == v.roundToInt().toDouble())
+            java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(v.roundToInt())
+        else String.format(java.util.Locale.US, "%,.1f", v)
         return "$s ${unit.label}"
     }
 }

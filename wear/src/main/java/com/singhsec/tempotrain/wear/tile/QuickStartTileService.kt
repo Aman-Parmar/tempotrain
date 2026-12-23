@@ -9,7 +9,6 @@ import androidx.wear.protolayout.LayoutElementBuilders
 import androidx.wear.protolayout.ModifiersBuilders
 import androidx.wear.protolayout.ResourceBuilders
 import androidx.wear.protolayout.TimelineBuilders
-import androidx.wear.protolayout.FontStyleBuilders
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
@@ -84,10 +83,10 @@ class QuickStartTileService : TileService() {
             .setText(value)
             .setMaxLines(2)
             .setFontStyle(
-                FontStyleBuilders.FontStyle.Builder()
+                LayoutElementBuilders.FontStyle.Builder()
                     .setSize(DimensionBuilders.sp(sizeSp))
                     .setColor(ColorBuilders.argb(color))
-                    .setWeight(if (bold) FontStyleBuilders.FONT_WEIGHT_BOLD else FontStyleBuilders.FONT_WEIGHT_NORMAL)
+                    .setWeight(if (bold) LayoutElementBuilders.FONT_WEIGHT_BOLD else LayoutElementBuilders.FONT_WEIGHT_NORMAL)
                     .build()
             ).build()
 

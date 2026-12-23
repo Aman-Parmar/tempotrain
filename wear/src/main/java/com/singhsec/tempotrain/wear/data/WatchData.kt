@@ -168,7 +168,7 @@ object MiniJson {
             require(i < s.length && s[i] == '"'); i++
             val sb = StringBuilder()
             while (i < s.length && s[i] != '"') {
-                if (s[i] == '\' && i + 1 < s.length) {
+                if (s[i] == '\\' && i + 1 < s.length) {
                     i++
                     when (s[i]) {
                         'n' -> sb.append('\n'); 'r' -> sb.append('\r'); 't' -> sb.append('\t')

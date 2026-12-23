@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -117,8 +118,8 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                 item { SectionTitle("Estimated 1RM progression") }
                 item {
                     Column {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (p in prs.take(4)) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(prs.take(6)) { p ->
                                 FilterChip(selected = chartExercise == p.first,
                                     onClick = { selectedExercise = p.first }, label = { Text(p.first) })
                             }
@@ -221,10 +222,9 @@ fun LibraryScreen(
             OutlinedTextField(query, { query = it }, label = { Text("Search exercises") },
                 singleLine = true, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()) {
-                // first 5 muscle filters inline; full list via search
-                for (m in muscles.take(5)) {
+                items(muscles) { m ->
                     FilterChip(selected = muscle == m, onClick = { muscle = m }, label = { Text(m) })
                 }
             }

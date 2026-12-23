@@ -157,6 +157,7 @@ fun IntervalPlayerScreen(
     vm: AppViewModel, name: String, config: IntervalConfig, onDone: () -> Unit
 ) {
     val settings by vm.settings.collectAsState()
+    KeepScreenOn()
     val context = LocalContext.current
     val engine = remember { IntervalEngine(config) }
     var state by remember { mutableStateOf(engine.state) }

@@ -39,3 +39,14 @@ object Cues {
         beep(context, sound); buzz(context, haptics, longArrayOf(0, 60))
     }
 }
+
+/** Keep the screen awake during a workout/interval; clears on dispose. */
+@androidx.compose.runtime.Composable
+fun KeepScreenOn() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val window = (context as? android.app.Activity)?.window
+        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+}

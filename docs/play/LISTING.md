@@ -1,7 +1,7 @@
 # Play Store listing — TempoTrain
 
 - **App name (≤30 chars):** `TempoTrain: Lift & Intervals` (28)
-- **Short description (≤80):** `Watch-first strength + interval training. No account, no ads, all on-device.` (77)
+- **Short description (≤80):** `Watch-first strength + interval training. No account, no ads, all on-device.` (76)
 - **Category:** Health & Fitness
 - **Tags/ASO keywords:** workout tracker, gym log, strength training, weight lifting,
   progressive overload, interval timer, Tabata, EMOM, AMRAP, HIIT, rest timer,
