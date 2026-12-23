@@ -83,9 +83,9 @@ private fun WatchFrame(content: @Composable () -> Unit) {
     Text("Next: Barbell Bench Press set 3", fontSize = 13.sp, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.98f)) {
-        Chip(onClick = {}, label = { Text("-15s") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
-        Chip(onClick = {}, label = { Text("+15s") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
-        Chip(onClick = {}, label = { Text("Skip") }, colors = ChipDefaults.primaryChipColors(), modifier = Modifier.weight(1f))
+        Chip(onClick = {}, label = { Text("-15s", fontSize = 13.sp) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
+        Chip(onClick = {}, label = { Text("+15s", fontSize = 13.sp) }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
+        Chip(onClick = {}, label = { Text("Skip", fontSize = 13.sp) }, colors = ChipDefaults.primaryChipColors(), modifier = Modifier.weight(1f))
     }
 }
 

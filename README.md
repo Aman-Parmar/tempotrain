@@ -30,6 +30,20 @@ with JDK 17 and Android SDK 36.
   billing products.
 - `docs/screenshots/` — Roborazzi renders (fictional seeded training data).
 
+## Status
+
+v1 feature-complete and CI-green: unit tests, lint, debug APKs, release AABs
+(phone + wear), merged-manifest no-INTERNET check, Roborazzi screenshots
+(8 phone + 5 watch, seeded fictional data, in `docs/screenshots/`).
+Submission pack in `docs/play/` + upload-ready `website/` pages
+(https://tempotrain.singhsec.com/tempotrain-privacy and /tempotrain-support).
+Remaining steps are the owner's (Play account, signing, products, closed test,
+real-device pass).
+
+Deferred deliberately: Health Connect (permission surface), social/feed
+features, nutrition, AI program generation, iOS. Watch heart-rate history
+charts and rest-timer background notification are v1.1 candidates.
+
 ## Honest boundaries
 
 CI proves: compilation, unit tests (interval engine, rest timer, 1RM/plate/

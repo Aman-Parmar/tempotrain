@@ -104,7 +104,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 StatCard("Streak", "${settings.streak} day${if (settings.streak == 1) "" else "s"}", "keep it alive", Modifier.weight(1f))
                 StatCard("This week", "$weekSessions", "sessions", Modifier.weight(1f))
-                StatCard("Volume", Units.format(weekVolume, unit), "last 7 days", Modifier.weight(1f))
+                StatCard("Volume", if (weekVolume >= 10000) String.format(java.util.Locale.US, "%.1fk %s", Units.display(weekVolume, unit) / 1000, unit.label) else Units.format(weekVolume, unit), "last 7 days", Modifier.weight(1f))
             }
         }
         if (!isPro) item {
