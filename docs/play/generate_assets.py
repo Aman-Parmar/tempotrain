@@ -101,8 +101,9 @@ def feature_graphic():
     d = ImageDraw.Draw(im)
     # interval UI crop, right side
     shot = Image.open(PLAY / "screenshots/phone/02-interval-player.png")
-    crop = shot.crop((90, 420, 990, 1500)).resize((372, 500), Image.LANCZOS)
-    im.paste(crop, (652, 0))
+    d.rectangle([652, 0, 1024, 500], fill=(0, 229, 255))
+    crop = shot.crop((30, 360, 1050, 1420)).resize((372, 387), Image.LANCZOS)
+    im.paste(crop, (652, 56))
     d.rectangle([640, 0, 652, 500], fill=VOLT)
     lines = [("Your watch", WHITE), ("runs the", WHITE), ("workout.", VOLT)]
     y = 92

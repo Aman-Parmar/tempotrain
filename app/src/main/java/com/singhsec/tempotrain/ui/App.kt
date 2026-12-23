@@ -223,12 +223,12 @@ private fun OnboardingScreen(vm: AppViewModel) {
             Spacer(Modifier.weight(1f))
             GhostButton("Skip", height = 48.dp, onClick = { finish() })
         }
-        Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
+        Text("TEMPO TRAIN", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
         Text("Strength + intervals. Watch-first.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-            Modifier.fillMaxWidth().height(64.dp), plateColor = Volt)
+            Modifier.fillMaxWidth().height(44.dp), plateColor = Volt)
         MicroLabel("Pick your path", Volt)
         for (g in listOf("Build strength", "Build muscle", "Conditioning")) {
             val sel = goal == g
@@ -236,7 +236,7 @@ private fun OnboardingScreen(vm: AppViewModel) {
                 fill = if (sel) MaterialTheme.colorScheme.surfaceVariant
                        else MaterialTheme.colorScheme.surface,
                 onClick = { goal = g }) {
-                Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
+                Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 13.dp, bottom = 13.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(g.uppercase(), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))

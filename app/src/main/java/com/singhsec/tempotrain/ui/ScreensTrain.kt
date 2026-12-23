@@ -137,7 +137,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                     showPlay = true, enabled = next != null,
                     onClick = { next?.let(onStartRoutine) })
                 Spacer(Modifier.height(10.dp))
-                GhostButton("Intervals — Tabata · EMOM · AMRAP", Modifier.fillMaxWidth(),
+                GhostButton("Intervals", Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = onIntervals)
                 Spacer(Modifier.height(10.dp))
             }

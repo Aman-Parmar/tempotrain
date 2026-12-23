@@ -63,7 +63,7 @@ private fun TodayContent() {
         VoltButton("Start workout", Modifier.fillMaxWidth(), height = 76.dp,
             showPlay = true, onClick = {})
         Spacer(Modifier.height(10.dp))
-        GhostButton("Intervals — Tabata · EMOM · AMRAP", Modifier.fillMaxWidth(),
+        GhostButton("Intervals", Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = {})
         Spacer(Modifier.height(10.dp))
     }
@@ -104,19 +104,19 @@ fun ShotOnboarding() = Frame {
         Spacer(Modifier.weight(1f))
         GhostButton("Skip", height = 48.dp, onClick = {})
     }
-    Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
+    Text("TEMPO TRAIN", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
     Text("Strength + intervals. Watch-first.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-        Modifier.fillMaxWidth().height(64.dp), plateColor = Volt)
+        Modifier.fillMaxWidth().height(44.dp), plateColor = Volt)
     MicroLabel("Pick your path", MaterialTheme.colorScheme.primary)
     for ((goal, sel) in listOf("Build strength" to true, "Build muscle" to false,
                                "Conditioning" to false)) {
         Slab(Modifier.fillMaxWidth(), accent = if (sel) Volt else null,
             fill = if (sel) MaterialTheme.colorScheme.surfaceVariant
                    else MaterialTheme.colorScheme.surface) {
-            Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
+            Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 13.dp, bottom = 13.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.uppercase(), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f))
@@ -130,6 +130,8 @@ fun ShotOnboarding() = Frame {
         ChipRow(listOf("kg", "lb"), "kg") {}
     }
     VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true, onClick = {})
+    Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
@@ -149,9 +151,9 @@ fun ShotSession() = Frame {
     MicroLabel("5 of 16 sets done")
     Slab(Modifier.fillMaxWidth(), accent = RestAmber,
         fill = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(vertical = 18.dp, horizontal = 18.dp),
+        Column(Modifier.padding(vertical = 12.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 168.dp)
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 124.dp)
             Spacer(Modifier.height(8.dp))
             MicroLabel("Next · Barbell Bench Press")
             Spacer(Modifier.height(14.dp))
@@ -205,12 +207,12 @@ fun ShotSession() = Frame {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1.25f)) {
                         MicroLabel("kg")
-                        Text("85", fontSize = 40.sp, lineHeight = 42.sp,
+                        Text("85", fontSize = 30.sp, lineHeight = 32.sp,
                             fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f)) {
                         MicroLabel("Reps")
-                        Text(reps, fontSize = 40.sp, lineHeight = 42.sp,
+                        Text(reps, fontSize = 30.sp, lineHeight = 32.sp,
                             fontWeight = FontWeight.Black)
                     }
                 }
@@ -349,7 +351,7 @@ fun ShotIntervalPlayer() {
 fun ShotProgress() = Frame {
     TempoHeader("Always yours")
     Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Row(Modifier.fillMaxWidth()) {
         Readout("Streak", "6", "days", Modifier.weight(1f))
         Readout("Sessions", "84", "all time", Modifier.weight(1f))
         Readout("Work sets", "1,240", "logged", Modifier.weight(1f))
@@ -367,9 +369,9 @@ fun ShotProgress() = Frame {
                 42, 45, 47, 50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 75, 78, 80, 83))
         }
     }
-    SectionTitle("Weekly volume (kg)")
+    SectionTitle("Weekly volume")
     Slab(Modifier.fillMaxWidth(), accent = Volt) {
-        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)) {
             BarChart(listOf(9200f, 10400f, 9800f, 12100f, 13200f, 11800f, 14900f, 16200f),
                 listOf("8w", "7w", "6w", "5w", "4w", "3w", "2w", "Now"))
         }
@@ -385,13 +387,13 @@ fun ShotTools() = Frame {
         Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-                Modifier.fillMaxWidth().height(90.dp), plateColor = Volt)
+                Modifier.fillMaxWidth().height(60.dp), plateColor = Volt)
             Row(Modifier.fillMaxWidth()) {
                 Readout("Target", "140", "kg", Modifier.weight(1f))
                 Readout("Bar", "20", "kg", Modifier.weight(1f))
             }
             MicroLabel("Per side", MaterialTheme.colorScheme.primary)
-            Text("25 kg + 25 kg + 10 kg", fontSize = 30.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+            Text("25 + 25 + 10 kg", fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text("Loaded total 140 kg", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -408,8 +410,7 @@ fun ShotTools() = Frame {
             Text("Estimates from standard formulas — not a tested max.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            for ((pct, w) in listOf(90 to "97.5 kg", 80 to "85 kg", 70 to "75 kg",
-                                    60 to "65 kg")) {
+            for ((pct, w) in listOf(90 to "97.5 kg", 80 to "85 kg", 70 to "75 kg")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
                     Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
@@ -429,7 +430,7 @@ fun ShotTools() = Frame {
 fun ShotPaywall() = Frame {
     Row(Modifier.fillMaxWidth()) { Spacer(Modifier.weight(1f)); GhostButton("Close ✕", height = 48.dp, onClick = {}) }
     SlashStrip(Volt, count = 5, height = 14.dp)
-    Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
+    Text("TRAIN SMARTER.", fontSize = 40.sp, lineHeight = 42.sp,
         fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
     Text("Targets, charts, tools. Data stays on your devices either way.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,

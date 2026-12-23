@@ -201,14 +201,14 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
             GhostButton("Close ✕", height = 48.dp, onClick = onBack)
         }
         SlashStrip(Volt, count = 5, height = 14.dp)
-        Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
+        Text("TRAIN SMARTER.", fontSize = 40.sp, lineHeight = 42.sp,
             fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
         Text("Targets, charts, tools. Data stays on your devices either way.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge)
         Slab(Modifier.fillMaxWidth(), accent = Volt) {
-            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row {
                     MicroLabel("Included", MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.weight(1f))
