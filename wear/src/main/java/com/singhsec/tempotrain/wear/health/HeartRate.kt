@@ -23,7 +23,8 @@ object HeartRateMonitor {
         val callback = object : MeasureCallback {
             override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
                 // Sensor lost (watch off wrist etc.): clear rather than show a stale bpm.
-                if (availability != Availability.AVAILABLE) trySend(0)
+                if (!availability.toString().contains("AVAILABLE") ||
+                    availability.toString().contains("UNAVAILABLE")) trySend(0)
             }
             override fun onDataReceived(data: DataPointContainer) {
                 val points = data.getData(DataType.HEART_RATE_BPM)
