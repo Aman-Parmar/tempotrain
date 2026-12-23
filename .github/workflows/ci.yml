@@ -1,0 +1,57 @@
+name: CI
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Secret scan
+        run: |
+          ! grep -RInE "(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{20,})" --exclude-dir=.git . || (echo "possible secret found" && exit 1)
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
+      - name: Lint
+        run: ./gradlew :app:lintDebug :wear:lintDebug
+      - name: Assemble debug + bundle release
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug :app:bundleRelease :wear:bundleRelease
+      - name: Verify no INTERNET permission in merged manifests
+        run: |
+          set -e
+          for m in $(find app/build wear/build -path "*merged_manifests/release*" -name AndroidManifest.xml); do
+            echo "Checking $m"
+            if grep -q "android.permission.INTERNET" "$m"; then echo "INTERNET permission present in $m"; exit 1; fi
+          done
+          echo "No INTERNET permission in merged release manifests."
+      - name: Roborazzi screenshots
+        run: ./gradlew :app:recordRoborazziDebug :wear:recordRoborazziDebug
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/
+          if-no-files-found: warn
+      - name: Upload bundles
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundles
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            wear/build/outputs/bundle/release/*.aab
+            app/build/outputs/apk/debug/*.apk
+            wear/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
