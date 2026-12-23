@@ -46,15 +46,15 @@ class QuickStartTileService : TileService() {
                     .setWidth(DimensionBuilders.wrap())
                     .setHeight(DimensionBuilders.wrap())
                     .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
-                    .addContent(text("TEMPO TRAIN", 13f, 0xFFB6F09C.toInt(), bold = true))
+                    .addContent(text("/// TEMPOTRAIN", 13f, 0xFFC8FF00.toInt(), bold = true))
                     .addContent(spacer(6f))
-                    .addContent(text("Next: ${sync.nextWorkout}", 22f, 0xFFFFFFFF.toInt(), bold = true))
+                    .addContent(text(sync.nextWorkout.uppercase(), 30f, 0xFFFFFFFF.toInt(), bold = true))
                     .addContent(spacer(4f))
                     .addContent(text(
-                        if (sync.streak > 0) "${sync.streak}-day streak" else "Tap to train",
-                        15f, 0xFFC9D4C5.toInt(), bold = false))
+                        if (sync.streak > 0) "${sync.streak}-DAY STREAK" else "READY TO TRAIN",
+                        14f, 0xFFC8FF00.toInt(), bold = true))
                     .addContent(spacer(8f))
-                    .addContent(text("▶ Start", 16f, 0xFFB6F09C.toInt(), bold = true))
+                    .addContent(text("▶ START", 18f, 0xFFC8FF00.toInt(), bold = true))
                     .build()
             )
             .build()

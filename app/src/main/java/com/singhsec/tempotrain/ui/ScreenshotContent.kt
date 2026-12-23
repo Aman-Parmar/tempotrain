@@ -1,6 +1,8 @@
 package com.singhsec.tempotrain.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,138 +10,255 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Seeded screenshot content (fictional training data) rendered by Roborazzi in CI.
- * Mirrors the real screens using the same theme/components; no real user data.
+ * Seeded screenshot content (fictional training data) rendered by Roborazzi
+ * in CI. Built from the same signature components as the real screens so
+ * the Play screenshots match the shipped design exactly.
  */
 @Composable
-private fun Frame(content: @Composable () -> Unit) {
-    TempoTheme(dark = true) {
+private fun Frame(dark: Boolean = true, content: @Composable () -> Unit) {
+    TempoTheme(dark = dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
         }
     }
 }
 
 @Composable
-fun ShotToday() = Frame {
-    Text("TempoTrain", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-    Text("Watch-first strength + intervals. No account, no ads, all on-device.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.padding(18.dp)) {
-            Text("NEXT WORKOUT", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-            Text("Push Day", style = MaterialTheme.typography.headlineMedium)
-            Text("Day 1 · Bench, overhead press, arms", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = {}) { Text("▶ Start workout") }
-                OutlinedButton(onClick = {}) { Text("Intervals") }
-            }
-            Text("Tip: start it on your watch instead — sets, rest haptics and intervals run on your wrist.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 10.dp))
-        }
+private fun TodayContent() {
+    TempoHeader("Wed 17 Dec")
+    Column {
+        MicroLabel("Next workout", MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(4.dp))
+        Text("PUSH DAY", fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black,
+            letterSpacing = (-1.5).sp)
+        Spacer(Modifier.height(6.dp))
+        Text("DAY 1 · BENCH, OVERHEAD PRESS, ARMS",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(16.dp))
+        VoltButton("Start workout", Modifier.fillMaxWidth(), height = 76.dp,
+            showPlay = true, onClick = {})
+        Spacer(Modifier.height(10.dp))
+        GhostButton("Intervals — Tabata · EMOM · AMRAP", Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = {})
+        Spacer(Modifier.height(10.dp))
+        Text("Or start it on your watch — sets, rest haptics and intervals run on your wrist.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatCard("Streak", "6 days", "keep it alive", Modifier.weight(1f))
-        StatCard("This week", "4", "sessions", Modifier.weight(1f))
-        StatCard("Volume", "18.4k kg", "last 7 days", Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Readout("Streak", "6", "days", Modifier.weight(1f))
+        Readout("This week", "4", "sessions", Modifier.weight(1f))
+        Readout("Volume", "18.4k", "kg · 7 days", Modifier.weight(1f))
     }
     SectionTitle("Recent training")
-    for ((name, meta) in listOf(
-        "Leg Day" to "Wed 17 Dec · 17 sets · 9,850 kg volume",
-        "Pull Day" to "Mon 15 Dec · 16 sets · 7,240 kg volume",
-        "Tabata Classic" to "Sun 14 Dec · interval · watch"
+    for ((name, meta, vol, accent) in listOf(
+        listOf("LEG DAY", "TUE 16 DEC · 17 SETS · PHONE", "9,850", "v"),
+        listOf("PULL DAY", "MON 15 DEC · 16 SETS · PHONE", "7,240", "v"),
+        listOf("TABATA CLASSIC", "SUN 14 DEC · 0 SETS · WATCH", "", "p")
     )) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Slab(Modifier.fillMaxWidth(), accent = if (accent == "p") Pulse else Volt) {
+            Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    Text(meta, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (vol.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
+                    Text(vol, fontSize = 24.sp, fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum")
+                    MicroLabel("kg volume")
+                }
             }
         }
     }
+}
+
+@Composable fun ShotToday() = Frame { TodayContent() }
+@Composable fun ShotTodayLight() = Frame(dark = false) { TodayContent() }
+
+@Composable
+fun ShotOnboarding() = Frame {
+    Spacer(Modifier.height(8.dp))
+    SlashStrip(Volt, count = 5, height = 14.dp)
+    Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
+    Text("Your watch runs the workout. Strength + intervals, no account, " +
+        "no ads, no server — everything stays on your devices.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
+        Modifier.fillMaxWidth().height(72.dp), plateColor = Volt)
+    MicroLabel("Pick your path", MaterialTheme.colorScheme.primary)
+    for ((goal, sel) in listOf("Build strength" to true, "Build muscle" to false,
+                               "Conditioning" to false)) {
+        Slab(Modifier.fillMaxWidth(), accent = if (sel) Volt else null,
+            fill = if (sel) MaterialTheme.colorScheme.surfaceVariant
+                   else MaterialTheme.colorScheme.surface) {
+            Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(goal.uppercase(), style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f))
+                if (sel) Text("●", color = Volt, fontSize = 18.sp)
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MicroLabel("Equipment")
+        ChipRow(listOf("Full gym", "Dumbbells", "Bodyweight"), "Full gym") {}
+    }
+    VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true, onClick = {})
 }
 
 @Composable
 fun ShotSession() = Frame {
-    Text("Push Day", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-    Text("24:10 elapsed · 5/16 sets done", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            BigCountdown("1:12", "Rest", MaterialTheme.colorScheme.secondary)
+    Row(verticalAlignment = Alignment.Top) {
+        Column(Modifier.weight(1f)) {
+            MicroLabel("Now training", MaterialTheme.colorScheme.primary)
+            Text("PUSH DAY", fontSize = 38.sp, lineHeight = 40.sp,
+                fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text("24:10", fontSize = 30.sp, fontWeight = FontWeight.Black,
+                fontFeatureSettings = "tnum")
+            MicroLabel("Elapsed")
+        }
+    }
+    SetSegments(5, 16, Modifier.fillMaxWidth())
+    MicroLabel("5 of 16 sets done")
+    Slab(Modifier.fillMaxWidth(), accent = RestAmber,
+        fill = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(vertical = 18.dp, horizontal = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 240.dp)
+            Spacer(Modifier.height(8.dp))
+            MicroLabel("Next · Barbell Bench Press")
+            Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = {}) { Text("-15s") }
-                OutlinedButton(onClick = {}) { Text("+15s") }
-                Button(onClick = {}) { Text("Skip rest") }
+                GhostButton("-15s", Modifier.weight(1f), height = 56.dp, onClick = {})
+                GhostButton("+15s", Modifier.weight(1f), height = 56.dp, onClick = {})
+                VoltButton("Skip", Modifier.weight(1f), color = RestAmber, height = 56.dp,
+                    onClick = {})
             }
         }
     }
-    Text("Barbell Bench Press", style = MaterialTheme.typography.titleLarge)
-    Text("Est. 1RM today: 107.5 kg (estimate)", style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    for ((set, weight, reps, rpe, done) in listOf(
-        listOf("Set 1", "85", "8", "RPE 8", "1"),
-        listOf("Set 2", "85", "8", "RPE 8", "1"),
-        listOf("Set 3", "85", "7", "RPE 9", "0")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(5.dp).height(44.dp).background(Volt))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("BARBELL BENCH PRESS", fontSize = 24.sp, lineHeight = 26.sp,
+                fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
+            Text("EST. 1RM TODAY 107.5 KG (ESTIMATE)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        GhostButton("Warm-up", height = 48.dp, onClick = {})
+    }
+    for ((set, reps, rpe, done) in listOf(
+        listOf("SET 1", "8", "RPE 8", "1"),
+        listOf("SET 2", "8", "RPE 8", "1"),
+        listOf("SET 3", "7", "RPE 9", "0")
     )) {
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = done == "1", onCheckedChange = {})
-                Text(set, Modifier.width(56.dp), style = MaterialTheme.typography.labelLarge)
-                Text("$weight kg", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text("$reps reps", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text(rpe, color = MaterialTheme.colorScheme.primary)
+        val isDone = done == "1"
+        Slab(Modifier.fillMaxWidth(),
+            fill = if (isDone) Volt.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surface,
+            accent = Volt) {
+            Column(Modifier.padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(set, fontSize = 15.sp, fontWeight = FontWeight.Black,
+                        letterSpacing = 1.sp, color = if (isDone) Volt
+                        else MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.weight(1f))
+                    Text(rpe, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Volt,
+                        modifier = Modifier.padding(horizontal = 12.dp))
+                    Box(Modifier.size(56.dp).clip(SlabShape)
+                        .background(if (isDone) Volt
+                                    else MaterialTheme.colorScheme.surfaceVariant),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Check, contentDescription = null,
+                            tint = if (isDone) Ink
+                                   else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(30.dp))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Column(Modifier.weight(1.25f)) {
+                        MicroLabel("kg")
+                        Text("85", fontSize = 40.sp, lineHeight = 42.sp,
+                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                    }
+                    Column(Modifier.weight(1f)) {
+                        MicroLabel("Reps")
+                        Text(reps, fontSize = 40.sp, lineHeight = 42.sp,
+                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                    }
+                }
             }
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { Text("+ Exercise") }
-        Button(onClick = {}, modifier = Modifier.weight(1f)) { Text("✓ Finish workout") }
     }
 }
 
 @Composable
 fun ShotRoutineDetail() = Frame {
-    Text("← Routines", color = MaterialTheme.colorScheme.primary)
-    Text("Push Day", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-    Text("Day 1 · Starter PPL", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Button(onClick = {}) { Text("▶ Start workout") }
-        OutlinedButton(onClick = {}) { Text("+ Exercise") }
+    GhostButton("← Routines", height = 48.dp, onClick = {})
+    Column {
+        MicroLabel("Day 1 · Starter PPL", MaterialTheme.colorScheme.primary)
+        Text("PUSH DAY", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black,
+            letterSpacing = (-1).sp)
     }
-    for ((name, meta, target) in listOf(
-        Triple("Barbell Bench Press", "4 sets · 5–8 reps · RPE 8 · rest 2:30",
-            "Next target (suggestion): 87.5 kg × 5 — you hit 8 reps on every set at RPE 8, so add 2.5 kg."),
-        Triple("Overhead Press", "3 sets · 6–10 reps · RPE 8 · rest 2:00",
-            "Next target (suggestion): 42.5 kg × 9 — same weight, one more rep than last time."),
-        Triple("Lateral Raise", "3 sets · 12–20 reps · superset A · rest 1:00", "")
+    VoltButton("Start workout", Modifier.fillMaxWidth(), height = 68.dp, showPlay = true,
+        onClick = {})
+    for ((index, name, meta, target) in listOf(
+        listOf("01", "BARBELL BENCH PRESS", "4 SETS · 5–8 REPS · RPE 8 · REST 2:30",
+            "87.5 kg × 5"),
+        listOf("02", "OVERHEAD PRESS", "3 SETS · 6–10 REPS · RPE 8 · REST 2:00",
+            "42.5 kg × 9"),
+        listOf("03", "LATERAL RAISE", "3 SETS · 12–20 REPS · RPE 9 · REST 1:00 · SUPERSET A", "")
     )) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Slab(Modifier.fillMaxWidth(), accent = if (index == "03") Pulse else Volt) {
+            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+                Row {
+                    Text(index, fontSize = 22.sp, fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.outline, fontFeatureSettings = "tnum")
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name, style = MaterialTheme.typography.titleLarge)
+                        Text(meta, style = MaterialTheme.typography.labelSmall,
+                            color = if (index == "03") MaterialTheme.colorScheme.secondary
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
                 if (target.isNotEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                        Text(target, Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.height(12.dp))
+                    Box(Modifier.fillMaxWidth().clip(SlabShape).background(Volt).padding(14.dp)) {
+                        Column {
+                            MicroLabel("Next target · suggestion", Ink)
+                            Text(target, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                                color = Ink, fontFeatureSettings = "tnum")
+                            Text("You hit 8 reps on every set at RPE 8, so add 2.5 kg. " +
+                                "Suggestion only — not medical or coaching advice.",
+                                style = MaterialTheme.typography.bodySmall, color = Ink)
+                        }
                     }
                 }
             }
@@ -149,80 +268,142 @@ fun ShotRoutineDetail() = Frame {
 
 @Composable
 fun ShotIntervals() = Frame {
-    Text("Intervals", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-    Text("Tabata, EMOM, AMRAP and custom timers — free, offline, and on your watch too.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    for ((name, meta) in listOf(
-        "Tabata Classic" to "Work 0:20 · rest 0:10 · 8 rounds · total 4:05",
-        "EMOM 10" to "Every minute × 10 · work target 0:40",
-        "AMRAP 12" to "As many rounds as possible in 12:00",
-        "HIIT 40/20" to "Work 0:40 · rest 0:20 · 10 rounds · total 10:05",
-        "Sprint 30/30" to "Work 0:30 · rest 0:30 · 10 rounds · total 9:35"
+    TempoHeader("Free · offline · on watch", Pulse)
+    Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
+    Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium)
+    for ((mode, name, meta, total) in listOf(
+        listOf("TABATA", "TABATA CLASSIC", "WORK 0:20 / REST 0:10 × 8", "4:05"),
+        listOf("EMOM", "EMOM 10", "EVERY MINUTE × 10 · WORK 0:40", "10:05"),
+        listOf("AMRAP", "AMRAP 12", "AS MANY ROUNDS AS POSSIBLE", "12:05"),
+        listOf("CUSTOM", "HIIT 40/20", "WORK 0:40 / REST 0:20 × 10", "10:05"),
+        listOf("CUSTOM", "SPRINT 30/30", "WORK 0:30 / REST 0:30 × 10", "9:35")
     )) {
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+            Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium)
-                    Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MicroLabel(mode, MaterialTheme.colorScheme.secondary)
+                    Text(name, style = MaterialTheme.typography.titleLarge)
+                    Text(meta, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Button(onClick = {}) { Text("▶ Start") }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(total, fontSize = 26.sp, fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum")
+                    MicroLabel("Total")
+                }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.size(60.dp).clip(SlabShape).background(Pulse),
+                    contentAlignment = Alignment.Center) {
+                    Text("▶", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                }
             }
         }
     }
-    OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("+ Build custom interval") }
+    GhostButton("+ Build custom interval", Modifier.fillMaxWidth(), color = Pulse,
+        height = 60.dp, onClick = {})
 }
 
 @Composable
-fun ShotIntervalPlayer() = Frame {
-    Spacer(Modifier.height(30.dp))
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Tabata Classic", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-        Text("Round 5 of 8", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        BigCountdown("0:14", "Work", MaterialTheme.colorScheme.primary)
-        Text("Elapsed 2:11 · Total 4:05", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {}, modifier = Modifier.weight(1f)) { Text("Pause") }
-            OutlinedButton(onClick = {}, modifier = Modifier.weight(1f)) { Text("Skip") }
+fun ShotIntervalPlayer() {
+    TempoTheme(dark = true) {
+        Column(Modifier.fillMaxSize().background(Pulse)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TABATA CLASSIC", fontSize = 20.sp, fontWeight = FontWeight.Black,
+                        color = Ink)
+                    Text("ROUND 5 OF 8", style = MaterialTheme.typography.labelSmall,
+                        color = Ink.copy(alpha = 0.75f))
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("2:11", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Ink,
+                        fontFeatureSettings = "tnum")
+                    Text("OF 4:05", style = MaterialTheme.typography.labelSmall,
+                        color = Ink.copy(alpha = 0.75f))
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            RoundPips(8, 5, Ink, trackColor = Ink.copy(alpha = 0.3f))
+            Spacer(Modifier.weight(1f))
+            MicroLabel("Work", Ink)
+            Text("0:14", fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
+                letterSpacing = (-4).sp, color = Ink, fontFeatureSettings = "tnum")
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VoltButton("Pause", Modifier.weight(1.4f), color = Ink, contentColor = Pulse,
+                    height = 72.dp, onClick = {})
+                GhostButton("Skip", Modifier.weight(1f), color = Ink, height = 72.dp,
+                    onClick = {})
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("Reset", Modifier.weight(1f), color = Ink, height = 56.dp,
+                    onClick = {})
+                GhostButton("Close", Modifier.weight(1f), color = Ink, height = 56.dp,
+                    onClick = {})
+            }
         }
-        Text("Audio + haptic cues at every change. Runs the same on your watch.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 fun ShotProgress() = Frame {
-    Text("Progress", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StatCard("Streak", "6d", "current", Modifier.weight(1f))
-        StatCard("Sessions", "84", "all time", Modifier.weight(1f))
-        StatCard("Sets", "1,240", "work sets", Modifier.weight(1f))
+    TempoHeader("History is always yours")
+    Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Readout("Streak", "6", "days", Modifier.weight(1f))
+        Readout("Sessions", "84", "all time", Modifier.weight(1f))
+        Readout("Work sets", "1,240", "logged", Modifier.weight(1f))
     }
     SectionTitle("Training calendar")
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Readout("Training days", "36", "last 12 weeks", valueSize = 40)
+                Spacer(Modifier.weight(1f))
+                MicroLabel("Today ringed")
+            }
+            Spacer(Modifier.height(14.dp))
             Heatmap(setOf(0, 2, 4, 7, 9, 13, 15, 16, 19, 21, 24, 27, 28, 31, 33, 36, 38, 41,
                 42, 45, 47, 50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 75, 78, 80, 83))
-            Spacer(Modifier.height(8.dp))
-            Text("Last 12 weeks · 36 training days", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     SectionTitle("Weekly volume (kg)")
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
             BarChart(listOf(9200f, 10400f, 9800f, 12100f, 13200f, 11800f, 14900f, 16200f),
                 listOf("8w", "7w", "6w", "5w", "4w", "3w", "2w", "Now"))
         }
     }
     SectionTitle("PR board")
-    for ((name, meta) in listOf(
-        "Deadlift" to "Heaviest 180 kg · Est. 1RM 198 kg"
+    for ((rank, name, heavy, e1rm) in listOf(
+        listOf("01", "DEADLIFT", "180 kg", "198"),
+        listOf("02", "BACK SQUAT", "150 kg", "165")
     )) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp)) {
-                Text(name, style = MaterialTheme.typography.titleMedium)
-                Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        val top = rank == "01"
+        Slab(Modifier.fillMaxWidth(), accent = if (top) Volt else null,
+            fill = if (top) MaterialTheme.colorScheme.surfaceVariant
+                   else MaterialTheme.colorScheme.surface) {
+            Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(rank, fontSize = 24.sp, fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum",
+                    color = if (top) Volt else MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    MicroLabel("Heaviest $heavy")
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(e1rm, fontSize = 32.sp, fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum",
+                        color = if (top) Volt else MaterialTheme.colorScheme.onSurface)
+                    MicroLabel("Est. 1RM kg")
+                }
             }
         }
     }
@@ -230,37 +411,73 @@ fun ShotProgress() = Frame {
 
 @Composable
 fun ShotTools() = Frame {
-    Text("Tools", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+    TempoHeader("Instruments")
+    Text("TOOLS", style = MaterialTheme.typography.displayMedium)
     SectionTitle("Plate calculator")
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Target 140 kg · Bar 20 kg", style = MaterialTheme.typography.titleMedium)
-            Text("Per side: 25 kg + 25 kg + 10 kg", style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary)
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.fillMaxWidth().height(90.dp), plateColor = Volt)
+            Row(Modifier.fillMaxWidth()) {
+                Readout("Target", "140", "kg", Modifier.weight(1f))
+                Readout("Bar", "20", "kg", Modifier.weight(1f))
+            }
+            MicroLabel("Per side", MaterialTheme.colorScheme.primary)
+            Text("25 kg + 25 kg + 10 kg", fontSize = 30.sp, fontWeight = FontWeight.Black,
+                fontFeatureSettings = "tnum", color = MaterialTheme.colorScheme.primary)
             Text("Loaded total 140 kg", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     SectionTitle("Estimated 1RM")
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("85 kg × 8 reps", style = MaterialTheme.typography.titleMedium)
-            Text("Epley estimate: 107.5 kg · Brzycki estimate: 105.5 kg",
-                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("85 KG × 8 REPS", style = MaterialTheme.typography.titleMedium)
+            Row(Modifier.fillMaxWidth()) {
+                Readout("Epley est.", "107.5", "kg", Modifier.weight(1f), valueSize = 44)
+                Readout("Brzycki est.", "105.5", "kg", Modifier.weight(1f), valueSize = 44)
+            }
             Text("Estimates from standard formulas — not a tested max.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            for ((pct, w) in listOf("90%" to "97.5 kg", "80%" to "85 kg", "70%" to "75 kg", "60%" to "65 kg")) {
-                Row(Modifier.fillMaxWidth()) { Text(pct, Modifier.weight(1f)); Text(w) }
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((pct, w) in listOf(90 to "97.5 kg", 80 to "85 kg", 70 to "75 kg",
+                                    60 to "65 kg")) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum")
+                    Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth(pct / 100f).height(10.dp)
+                            .background(if (pct >= 85) Volt else Volt.copy(alpha = 0.45f)))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(w, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+                }
             }
         }
     }
     SectionTitle("Warm-up ramp")
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("For a 140 kg work set:", style = MaterialTheme.typography.titleMedium)
-            for ((label, w) in listOf("Bar" to "20 kg × 10", "40%" to "55 kg × 8", "60%" to "85 kg × 5",
-                "75%" to "105 kg × 3", "90%" to "125 kg × 1")) {
-                Row(Modifier.fillMaxWidth()) { Text(label, Modifier.weight(1f)); Text(w) }
+    Slab(Modifier.fillMaxWidth(), accent = RestAmber) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MicroLabel("For a 140 kg work set", RestAmber)
+            for ((label, frac, w) in listOf(
+                Triple("BAR", 0.14f, "20 kg × 10"), Triple("40%", 0.4f, "55 kg × 8"),
+                Triple("60%", 0.6f, "85 kg × 5"), Triple("75%", 0.75f, "105 kg × 3"),
+                Triple("90%", 0.9f, "125 kg × 1"))) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum")
+                    Box(Modifier.weight(1f).height(12.dp).clip(SlabShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth(frac).height(12.dp).background(RestAmber))
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Text(w, fontSize = 18.sp, fontWeight = FontWeight.Black,
+                        fontFeatureSettings = "tnum")
+                }
             }
         }
     }
@@ -268,45 +485,81 @@ fun ShotTools() = Frame {
 
 @Composable
 fun ShotPaywall() = Frame {
-    Text("TempoTrain Pro", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-    Text("The watch runs the workout. Pro makes it smarter — and your data stays on your devices either way.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Free forever", style = MaterialTheme.typography.titleMedium)
-            Text("• Interval timer core (Tabata / EMOM / AMRAP / custom)\n" +
-                "• 3 routines, full set logging, rest timer\n" +
-                "• Full history + CSV/JSON export & import\n" +
-                "• Watch: start routines/intervals, log sets, rest haptics")
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Pro adds", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.width(8.dp)); ProBadge()
+    GhostButton("← Back", height = 48.dp, onClick = {})
+    SlashStrip(Volt, count = 5, height = 14.dp)
+    Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
+        fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
+    Text("TempoTrain Pro. The watch runs the workout — Pro adds the targets, " +
+        "charts and tools. Your data stays on your devices either way.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyLarge)
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row {
+                MicroLabel("Included", MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.weight(1f))
+                MicroLabel("Free")
+                Spacer(Modifier.width(28.dp))
+                MicroLabel("Pro", MaterialTheme.colorScheme.primary)
             }
-            Text("• Unlimited routines + custom exercises\n" +
-                "• Progressive-overload targets (phone + watch)\n" +
-                "• Volume/PR charts and PR board\n" +
-                "• Plate, estimated-1RM and warm-up tools\n" +
-                "• Program templates (5×5, Upper/Lower, Full Body, HIIT)")
-        }
-    }
-    for ((title, price, sub) in listOf(
-        Triple("Annual — best value", "$34.99/yr", "7-day free trial, then billed yearly."),
-        Triple("Monthly", "$5.99/mo", "Billed monthly. Cancel anytime."),
-        Triple("Lifetime", "$69.99 once", "One payment, Pro forever.")
-    )) {
-        Card(Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for ((feature, free) in listOf(
+                "Interval timers (Tabata / EMOM / AMRAP)" to true,
+                "Set logging + rest timer" to true,
+                "History + CSV/JSON export & import" to true,
+                "Watch logging + rest haptics" to true,
+                "Unlimited routines + custom exercises" to false,
+                "Progressive-overload targets" to false,
+                "Volume / PR charts + PR board" to false,
+                "Plate, 1RM + warm-up tools" to false,
+                "Program templates (5×5, PPL, HIIT)" to false
+            )) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(feature, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(if (free) "✓" else "—", Modifier.width(44.dp),
+                        fontWeight = FontWeight.Black,
+                        color = if (free) MaterialTheme.colorScheme.onSurface
+                                else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("✓", Modifier.width(36.dp), fontWeight = FontWeight.Black, color = Volt)
                 }
-                Text(price, style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
-    OutlinedButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases") }
+    for ((title, price, sub, highlight) in listOf(
+        listOf("ANNUAL", "$34.99/yr", "7-day free trial, then billed yearly.", "1"),
+        listOf("MONTHLY", "$5.99/mo", "Billed monthly. Cancel anytime.", "0"),
+        listOf("LIFETIME", "$69.99 once", "One payment, Pro forever.", "0")
+    )) {
+        val hl = highlight == "1"
+        Slab(Modifier.fillMaxWidth(), accent = if (hl) Volt else null,
+            fill = if (hl) MaterialTheme.colorScheme.surfaceVariant
+                   else MaterialTheme.colorScheme.surface) {
+            Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, style = MaterialTheme.typography.titleLarge)
+                        if (hl) {
+                            Spacer(Modifier.width(10.dp))
+                            Box(Modifier.clip(SlabShape).background(Volt)
+                                .padding(horizontal = 8.dp, vertical = 3.dp)) {
+                                Text("BEST VALUE", fontSize = 10.sp,
+                                    fontWeight = FontWeight.Black, letterSpacing = 1.sp,
+                                    color = Ink)
+                            }
+                        }
+                    }
+                    Text(sub, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum",
+                    color = if (hl) Volt else MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+    GhostButton("Restore purchases", Modifier.fillMaxWidth(), height = 56.dp, onClick = {})
     Text("No weekly plans, no hard paywall, no ads. History and export are never locked.",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

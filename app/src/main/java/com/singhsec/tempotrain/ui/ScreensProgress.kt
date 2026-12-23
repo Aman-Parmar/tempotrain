@@ -1,6 +1,11 @@
 package com.singhsec.tempotrain.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,6 +33,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.singhsec.tempotrain.domain.OneRepMax
@@ -73,28 +85,32 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             .groupBy { it.sessionId }
             .values.map { logs -> logs.maxOf { OneRepMax.epley(it.weightKg, it.reps) }.toFloat() }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            TempoHeader("History is always yours")
             Spacer(Modifier.height(8.dp))
-            Text("Progress", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-            Text("Your history is always yours — free to view and export, Pro or not.",
+            Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
+            Text("Free to view and export, Pro or not. No account, no server.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("Streak", "${settings.streak}d", "current", Modifier.weight(1f))
-                StatCard("Sessions", "${sessions.size}", "all time", Modifier.weight(1f))
-                StatCard("Sets", "${work.size}", "work sets", Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Readout("Streak", "${settings.streak}", "days", Modifier.weight(1f))
+                Readout("Sessions", "${sessions.size}", "all time", Modifier.weight(1f))
+                Readout("Work sets", "${work.size}", "logged", Modifier.weight(1f))
             }
         }
         item { SectionTitle("Training calendar") }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt) {
+                Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Readout("Training days", "${heat.size}", "last 12 weeks", valueSize = 40)
+                        Spacer(Modifier.weight(1f))
+                        MicroLabel("Today ringed")
+                    }
+                    Spacer(Modifier.height(14.dp))
                     Heatmap(heat)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Last 12 weeks · ${heat.size} training days",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -107,8 +123,8 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
         } else {
             item { SectionTitle("Weekly volume (${unit.label})") }
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
+                Slab(Modifier.fillMaxWidth(), accent = Volt) {
+                    Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
                         BarChart(weekly.map { Units.display(it.toDouble(), unit).toFloat() },
                             listOf("8w", "7w", "6w", "5w", "4w", "3w", "2w", "Now"))
                     }
@@ -124,9 +140,10 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                                     onClick = { selectedExercise = p.first }, label = { Text(p.first) })
                             }
                         }
-                        Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(chartExercise ?: "", style = MaterialTheme.typography.titleMedium)
+                        Slab(Modifier.fillMaxWidth(), accent = Volt) {
+                            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp)) {
+                                Text((chartExercise ?: "").uppercase(),
+                                    style = MaterialTheme.typography.titleLarge)
                                 if (progression.size >= 2) LineChart(progression)
                                 else Text("Log this exercise in 2+ sessions to see the trend.",
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -138,14 +155,30 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                     }
                 }
                 item { SectionTitle("PR board") }
-                items(prs) { (name, heaviest, e1rm) ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                items(prs.withIndex().toList()) { (rank, pr) ->
+                    val (name, heaviest, e1rm) = pr
+                    Slab(Modifier.fillMaxWidth(),
+                        accent = if (rank == 0) Volt else null,
+                        fill = if (rank == 0) MaterialTheme.colorScheme.surfaceVariant
+                               else MaterialTheme.colorScheme.surface) {
+                        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text(String.format("%02d", rank + 1), fontSize = 24.sp,
+                                fontWeight = FontWeight.Black, fontFeatureSettings = "tnum",
+                                color = if (rank == 0) Volt else MaterialTheme.colorScheme.outline)
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(name.uppercase(), style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                MicroLabel("Heaviest ${Units.format(heaviest, unit)}")
+                            }
                             Column(horizontalAlignment = Alignment.End) {
-                                Text("Heaviest ${Units.format(heaviest, unit)}", style = MaterialTheme.typography.bodyMedium)
-                                Text("Est. 1RM ${Units.format(e1rm, unit)}", style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary)
+                                Text(Units.format(e1rm, unit).substringBefore(" "),
+                                    fontSize = 32.sp, fontWeight = FontWeight.Black,
+                                    fontFeatureSettings = "tnum",
+                                    color = if (rank == 0) Volt
+                                            else MaterialTheme.colorScheme.onSurface)
+                                MicroLabel("Est. 1RM ${unit.label}")
                             }
                         }
                     }
@@ -174,10 +207,13 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                     })
             }
             val vol = sets.filter { !it.warmup }.sumOf { it.weightKg * it.reps }
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slab(Modifier.fillMaxWidth(),
+                accent = if (s.source == "interval") Pulse else Volt) {
+                Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.titleMedium)
+                        Text(s.name.uppercase(), style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(java.time.Instant.ofEpochMilli(s.startedAt).atZone(zone).toLocalDate()
                             .format(DateTimeFormatter.ofPattern("EEE d MMM yyyy")) +
                             " · ${sets.size} sets" + if (vol > 0) " · ${Units.format(vol, unit)}" else "" +
@@ -219,19 +255,20 @@ fun LibraryScreen(
             (query.isBlank() || it.name.contains(query, ignoreCase = true))
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
+            TempoHeader("${exercises.size} exercises")
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Exercise library", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                    Text("LIBRARY", style = MaterialTheme.typography.displaySmall)
                     Text("${exercises.size} exercises · ${exercises.count { it.custom }} custom" +
                         if (isPro) "" else " (free: ${AppViewModel.FREE_CUSTOM_EXERCISES} custom)",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                androidx.compose.material3.Button(onClick = {
+                VoltButton("+ Custom", height = 54.dp, onClick = {
                     if (vm.canCreateCustomExercise()) showAdd = true else onPaywall()
-                }) { Text("Custom") }
+                })
             }
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(query, { query = it }, label = { Text("Search exercises") },
@@ -245,18 +282,23 @@ fun LibraryScreen(
             }
         }
         items(filtered) { e ->
-            Card(onClick = { onPick?.invoke(e) }, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slab(Modifier.fillMaxWidth(), accent = if (e.custom) Pulse else null,
+                onClick = if (onPick != null) ({ onPick.invoke(e) }) else null) {
+                Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 13.dp, bottom = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(e.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${e.muscle} · ${e.equipment}" + if (e.custom) " · custom" else "",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(e.name.uppercase(), style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        MicroLabel("${e.muscle} · ${e.equipment}" + if (e.custom) " · custom" else "")
                     }
                     if (e.custom) IconButton(onClick = { vm.deleteCustomExercise(e.id) }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete ${e.name}")
                     }
-                    if (onPick != null) Text("Add", color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.labelLarge)
+                    if (onPick != null) Box(Modifier.size(48.dp).clip(SlabShape).background(Volt)
+                        .semantics { contentDescription = "Add ${e.name}" },
+                        contentAlignment = Alignment.Center) {
+                        Text("+", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    }
                 }
             }
         }

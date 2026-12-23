@@ -4,6 +4,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.singhsec.tempotrain.ui.ShotIntervals
+import com.singhsec.tempotrain.ui.ShotOnboarding
+import com.singhsec.tempotrain.ui.ShotTodayLight
 import com.singhsec.tempotrain.ui.ShotIntervalPlayer
 import com.singhsec.tempotrain.ui.ShotPaywall
 import com.singhsec.tempotrain.ui.ShotProgress
@@ -54,4 +56,6 @@ class ScreenshotTest {
     @Test fun phone06Progress() = shot("phone-06-progress.png") { ShotProgress() }
     @Test fun phone07Tools() = shot("phone-07-tools.png") { ShotTools() }
     @Test fun phone08Paywall() = shot("phone-08-paywall.png") { ShotPaywall() }
+    @Test fun phone09Onboarding() = shot("phone-09-onboarding.png") { ShotOnboarding() }
+    @Test fun phone10TodayLight() = shot("phone-10-today-light.png") { ShotTodayLight() }
 }

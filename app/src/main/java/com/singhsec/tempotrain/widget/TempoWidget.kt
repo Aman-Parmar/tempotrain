@@ -45,16 +45,16 @@ class TempoWidget : GlanceAppWidget() {
         val next = prefs[stringPreferencesKey("next_workout")] ?: "Push Day"
         val streak = prefs[intPreferencesKey("streak")] ?: 0
         Column(
-            GlanceModifier.fillMaxSize().background(Color(0xFF0B0F0C)).padding(16.dp)
+            GlanceModifier.fillMaxSize().background(Color(0xFF060807)).padding(16.dp)
                 .clickable(actionStartActivity(Intent(androidx.glance.LocalContext.current, MainActivity::class.java)))
         ) {
-            Text("TEMPO TRAIN", style = TextStyle(color = ColorProvider(Color(0xFFB6F09C)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
+            Text("/// TEMPOTRAIN", style = TextStyle(color = ColorProvider(Color(0xFFC8FF00)), fontSize = 12.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.height(6.dp))
-            Text("Next: $next", style = TextStyle(color = ColorProvider(Color.White), fontSize = 20.sp, fontWeight = FontWeight.Bold))
+            Text(next.uppercase(), style = TextStyle(color = ColorProvider(Color.White), fontSize = 28.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.height(4.dp))
             Text(
-                if (streak > 0) "$streak-day streak — keep it alive" else "Tap to start training",
-                style = TextStyle(color = ColorProvider(Color(0xFFC9D4C5)), fontSize = 14.sp)
+                if (streak > 0) "$streak-DAY STREAK — KEEP IT ALIVE" else "TAP TO START TRAINING",
+                style = TextStyle(color = ColorProvider(Color(0xFFA8B5A4)), fontSize = 14.sp)
             )
         }
     }

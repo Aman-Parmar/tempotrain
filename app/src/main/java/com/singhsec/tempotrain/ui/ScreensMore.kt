@@ -7,7 +7,12 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -35,6 +40,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,11 +79,13 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
     var ormWeight by remember { mutableStateOf(80.0) }
     var ormReps by remember { mutableStateOf(5) }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            TempoHeader("Instruments")
             Spacer(Modifier.height(8.dp))
-            Text("Tools", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-            Text("Plate math, estimated 1RM and warm-up ramps.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("TOOLS", style = MaterialTheme.typography.displayMedium)
+            Text("Plate math, estimated 1RM and warm-up ramps — big enough to read between sets.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!isPro) {
             item {
@@ -83,8 +98,10 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             item {
                 val plan = Plates.plan(targetKg, barKg,
                     if (unit == WeightUnit.KG) Plates.KG_PLATES else Plates.LB_PLATES_KG)
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Slab(Modifier.fillMaxWidth(), accent = Volt) {
+                    Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PlateBarbell(plan.perSide, unit)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             NumberStepper("Target", Units.format(targetKg, unit),
                                 { targetKg = maxOf(barKg, targetKg - weightStepKg(unit)) },
@@ -93,9 +110,11 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                                 { barKg = maxOf(0.0, barKg - weightStepKg(unit)) },
                                 { barKg += weightStepKg(unit) })
                         }
-                        Text("Per side: " + if (plan.perSide.isEmpty()) "bar only"
+                        MicroLabel("Per side", MaterialTheme.colorScheme.primary)
+                        Text(if (plan.perSide.isEmpty()) "BAR ONLY"
                             else plan.perSide.joinToString(" + ") { Units.format(it, unit) },
-                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            fontSize = 30.sp, fontWeight = FontWeight.Black,
+                            fontFeatureSettings = "tnum", color = MaterialTheme.colorScheme.primary)
                         Text("Loaded total ${Units.format(plan.achievedKg, unit)}" +
                             if (plan.remainderKg > 0.01) " (${Units.format(plan.remainderKg, unit)} short of target with these plates)" else "",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -106,8 +125,9 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             item {
                 val epley = OneRepMax.epley(ormWeight, ormReps)
                 val brzycki = OneRepMax.brzycki(ormWeight, ormReps)
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Slab(Modifier.fillMaxWidth(), accent = Volt) {
+                    Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             NumberStepper("Weight", Units.format(ormWeight, unit),
                                 { ormWeight = maxOf(0.0, ormWeight - weightStepKg(unit)) },
@@ -115,14 +135,27 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             NumberStepper("Reps", "$ormReps",
                                 { ormReps = maxOf(1, ormReps - 1) }, { ormReps = minOf(20, ormReps + 1) })
                         }
-                        Text("Epley estimate: ${Units.format(epley, unit)} · Brzycki estimate: ${Units.format(brzycki, unit)}",
-                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                        Row(Modifier.fillMaxWidth()) {
+                            Readout("Epley est.", Units.format(epley, unit).substringBefore(" "),
+                                unit.label, Modifier.weight(1f), valueSize = 44)
+                            Readout("Brzycki est.", Units.format(brzycki, unit).substringBefore(" "),
+                                unit.label, Modifier.weight(1f), valueSize = 44)
+                        }
                         Text("Estimates from standard formulas — not a tested max. Percentages of the Epley estimate:",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         for (pct in listOf(95, 90, 85, 80, 75, 70, 65, 60)) {
-                            Row(Modifier.fillMaxWidth()) {
-                                Text("$pct%", Modifier.weight(1f))
-                                Text(Units.format(Units.roundToIncrement(epley * pct / 100.0, weightStepKg(unit)), unit))
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
+                                    fontFeatureSettings = "tnum")
+                                Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Box(Modifier.fillMaxWidth(pct / 100f).height(10.dp)
+                                        .background(if (pct >= 85) Volt else Volt.copy(alpha = 0.45f)))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(Units.format(Units.roundToIncrement(
+                                    epley * pct / 100.0, weightStepKg(unit)), unit),
+                                    fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
                             }
                         }
                     }
@@ -130,14 +163,26 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             }
             item { SectionTitle("Warm-up ramp") }
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("For a ${Units.format(targetKg, unit)} work set:",
-                            style = MaterialTheme.typography.titleMedium)
+                Slab(Modifier.fillMaxWidth(), accent = RestAmber) {
+                    Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MicroLabel("For a ${Units.format(targetKg, unit)} work set", RestAmber)
                         for (w in Warmup.ramp(targetKg, barKg, weightStepKg(unit))) {
-                            Row(Modifier.fillMaxWidth()) {
-                                Text(if (w.percent == 0) "Bar" else "${w.percent}%", Modifier.weight(1f))
-                                Text("${Units.format(w.weightKg, unit)} × ${w.reps}")
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (w.percent == 0) "BAR" else "${w.percent}%",
+                                    Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
+                                    fontFeatureSettings = "tnum")
+                                Box(Modifier.weight(1f).height(12.dp).clip(SlabShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Box(Modifier.fillMaxWidth(
+                                            if (targetKg > 0) (w.weightKg / targetKg).toFloat()
+                                                .coerceIn(0.05f, 1f) else 0.05f)
+                                        .height(12.dp).background(RestAmber))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text("${Units.format(w.weightKg, unit)} × ${w.reps}",
+                                    fontSize = 18.sp, fontWeight = FontWeight.Black,
+                                    fontFeatureSettings = "tnum")
                             }
                         }
                     }
@@ -153,75 +198,145 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
     val billing by vm.billingState.collectAsState()
     val isPro by vm.isPro.collectAsState()
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick = onBack) { Text("← Back") }
-        Text("TempoTrain Pro", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Text("The watch runs the workout. Pro makes it smarter — and your data stays on your devices either way.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Free forever", style = MaterialTheme.typography.titleMedium)
-                Text("• Interval timer core (Tabata / EMOM / AMRAP / custom)\n" +
-                    "• 3 routines, full set logging, rest timer\n" +
-                    "• Full history + CSV/JSON export & import\n" +
-                    "• Watch: start routines/intervals, log sets, rest haptics")
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Pro adds", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.padding(horizontal = 4.dp)); ProBadge()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        GhostButton("← Back", height = 48.dp, onClick = onBack)
+        SlashStrip(Volt, count = 5, height = 14.dp)
+        Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
+            fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
+        Text("TempoTrain Pro. The watch runs the workout — Pro adds the targets, " +
+            "charts and tools. Your data stays on your devices either way.",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge)
+        Slab(Modifier.fillMaxWidth(), accent = Volt) {
+            Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row {
+                    MicroLabel("Included", MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.weight(1f))
+                    MicroLabel("Free")
+                    Spacer(Modifier.width(28.dp))
+                    MicroLabel("Pro", MaterialTheme.colorScheme.primary)
                 }
-                Text("• Unlimited routines + custom exercises\n" +
-                    "• Progressive-overload targets (phone + watch)\n" +
-                    "• Volume/PR charts and PR board\n" +
-                    "• Plate, estimated-1RM and warm-up tools\n" +
-                    "• Program templates (5×5, Upper/Lower, Full Body, HIIT)")
+                for ((feature, free) in listOf(
+                    "Interval timers (Tabata / EMOM / AMRAP)" to true,
+                    "Set logging + rest timer" to true,
+                    "History + CSV/JSON export & import" to true,
+                    "Watch logging + rest haptics" to true,
+                    "Unlimited routines + custom exercises" to false,
+                    "Progressive-overload targets" to false,
+                    "Volume / PR charts + PR board" to false,
+                    "Plate, 1RM + warm-up tools" to false,
+                    "Program templates (5×5, PPL, HIIT)" to false
+                )) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(feature, Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(if (free) "✓" else "—", Modifier.width(44.dp),
+                            fontWeight = FontWeight.Black,
+                            color = if (free) MaterialTheme.colorScheme.onSurface
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("✓", Modifier.width(36.dp), fontWeight = FontWeight.Black, color = Volt)
+                    }
+                }
             }
         }
         if (isPro) {
-            Card(Modifier.fillMaxWidth()) {
-                Text("You're Pro. Thank you — everything above is unlocked.",
-                    Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary)
+            Slab(Modifier.fillMaxWidth(), accent = Volt,
+                fill = MaterialTheme.colorScheme.surfaceVariant) {
+                Text("YOU'RE PRO. Everything above is unlocked — thank you.",
+                    Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium,
+                    color = Volt)
             }
         } else {
-            PlanButton("Annual — best value", billing.prices[Products.ANNUAL] ?: "$34.99/yr",
-                "7-day free trial, then billed yearly. Cancel anytime in Google Play.") {
+            PlanSlab("Annual", billing.prices[Products.ANNUAL] ?: "$34.99/yr",
+                "7-day free trial, then billed yearly. Cancel anytime in Google Play.",
+                highlight = true, badge = "Best value") {
                 (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.ANNUAL) }
             }
-            PlanButton("Monthly", billing.prices[Products.MONTHLY] ?: "$5.99/mo",
+            PlanSlab("Monthly", billing.prices[Products.MONTHLY] ?: "$5.99/mo",
                 "Billed monthly. Cancel anytime in Google Play.") {
                 (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.MONTHLY) }
             }
-            PlanButton("Lifetime", billing.prices[Products.LIFETIME] ?: "$69.99 once",
+            PlanSlab("Lifetime", billing.prices[Products.LIFETIME] ?: "$69.99 once",
                 "One payment, Pro forever on this Google account.") {
                 (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.LIFETIME) }
             }
         }
-        OutlinedButton(onClick = { vm.billing.refresh(); vm.showMessage("Checking Google Play for existing purchases…") },
-            modifier = Modifier.fillMaxWidth()) { Text("Restore purchases") }
-        if (billing.pending) Text("A purchase is pending (for example, cash payment). Pro unlocks as soon as Google Play confirms it.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+        GhostButton("Restore purchases", Modifier.fillMaxWidth(), height = 56.dp, onClick = {
+            vm.billing.refresh()
+            vm.showMessage("Checking Google Play for existing purchases…")
+        })
+        if (billing.pending) Text(
+            "A purchase is pending (for example, cash payment). Pro unlocks as soon as Google Play confirms it.",
+            style = MaterialTheme.typography.bodySmall, color = RestAmber)
         billing.message?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(it, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
         }
         Text("No weekly plans, no hard paywall, no ads. History and export are never locked, " +
             "even if you cancel. Prices shown are from Google Play for your region when available.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun PlanButton(title: String, price: String, sub: String, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun PlanSlab(title: String, price: String, sub: String, highlight: Boolean = false,
+                     badge: String? = null, onClick: () -> Unit) {
+    Slab(Modifier.fillMaxWidth(), accent = if (highlight) Volt else null,
+        fill = if (highlight) MaterialTheme.colorScheme.surfaceVariant
+               else MaterialTheme.colorScheme.surface, onClick = onClick) {
+        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title.uppercase(), style = MaterialTheme.typography.titleLarge)
+                    if (badge != null) {
+                        Spacer(Modifier.width(10.dp))
+                        Box(Modifier.clip(SlabShape).background(Volt)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)) {
+                            Text(badge.uppercase(), fontSize = 10.sp,
+                                fontWeight = FontWeight.Black, letterSpacing = 1.sp, color = Ink)
+                        }
+                    }
+                }
+                Text(sub, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(price, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.ExtraBold)
+            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black,
+                fontFeatureSettings = "tnum", color = if (highlight) Volt
+                else MaterialTheme.colorScheme.onSurface)
         }
+    }
+}
+
+/** Loaded-bar visual for the plate calculator: plates sized by weight. */
+@Composable
+private fun PlateBarbell(perSide: List<Double>, unit: WeightUnit) {
+    val bar = MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(Modifier.fillMaxWidth().height(110.dp).semantics {
+        contentDescription = "Barbell loaded with " +
+            if (perSide.isEmpty()) "no plates" else perSide.joinToString(", ") {
+                Units.format(it, unit)
+            } + " per side"
+    }) {
+        val cy = size.height / 2
+        drawRect(bar, Offset(0f, cy - 4f), Size(size.width, 8f))
+        val maxPlate = perSide.maxOrNull() ?: 1.0
+        val plateW = 16f
+        var x = size.width * 0.30f
+        for (plate in perSide) {
+            val h = size.height * (0.45f + 0.55f * (plate / maxPlate).toFloat())
+            drawRect(Volt, Offset(x, cy - h / 2), Size(plateW, h))
+            drawRect(Volt, Offset(size.width - x - plateW, cy - h / 2), Size(plateW, h))
+            x -= plateW + 6f
+        }
+        // collars
+        drawRect(bar, Offset(size.width * 0.32f, cy - 16f), Size(8f, 32f))
+        drawRect(bar, Offset(size.width * 0.68f - 8f, cy - 16f), Size(8f, 32f))
     }
 }
 
@@ -271,17 +386,19 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         else vm.showMessage("Notifications are off, so reminders can't show. You can enable them in Android Settings.")
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            TempoHeader("Settings · data · about")
             Spacer(Modifier.height(8.dp))
-            Text("More", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
+            Text("MORE", style = MaterialTheme.typography.displayMedium)
         }
         item {
-            Card(onClick = onPaywall, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt, onClick = onPaywall) {
+                Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(if (isPro) "TempoTrain Pro — active" else "TempoTrain Pro",
-                            style = MaterialTheme.typography.titleMedium)
+                        Text(if (isPro) "TEMPOTRAIN PRO — ACTIVE" else "TEMPOTRAIN PRO",
+                            style = MaterialTheme.typography.titleLarge)
                         Text(if (isPro) "Everything unlocked. Manage in Google Play."
                             else "Unlimited routines, overload targets, charts, tools.",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -292,14 +409,14 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onLibrary, modifier = Modifier.weight(1f)) { Text("Exercise library") }
-                OutlinedButton(onClick = onTools, modifier = Modifier.weight(1f)) { Text("Tools") }
+                GhostButton("Exercise library", Modifier.weight(1f), height = 60.dp, onClick = onLibrary)
+                GhostButton("Tools", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, height = 60.dp, onClick = onTools)
             }
         }
         item { SectionTitle("Training") }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Slab(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Units", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         ChipRow(listOf("kg", "lb"), settings.unit) { u -> vm.updateSettings { it.copy(unit = u) } }
@@ -323,8 +440,8 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         }
         item { SectionTitle("Reminders") }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Slab(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SettingToggle("Daily training reminder", settings.reminders) { v ->
                         if (v && Build.VERSION.SDK_INT >= 33) {
                             notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -341,18 +458,18 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         }
         item { SectionTitle("Your data") }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Slab(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Export and import are always free. Files go wherever you choose — TempoTrain has no server and no account.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { exportCsv.launch("tempotrain-history.csv") },
-                            modifier = Modifier.weight(1f)) { Text("Export CSV") }
-                        OutlinedButton(onClick = { exportJson.launch("tempotrain-backup.json") },
-                            modifier = Modifier.weight(1f)) { Text("Export JSON") }
+                        GhostButton("Export CSV", Modifier.weight(1f), height = 56.dp,
+                            onClick = { exportCsv.launch("tempotrain-history.csv") })
+                        GhostButton("Export JSON", Modifier.weight(1f), height = 56.dp,
+                            onClick = { exportJson.launch("tempotrain-backup.json") })
                     }
-                    OutlinedButton(onClick = { importJson.launch(arrayOf("application/json", "text/plain")) },
-                        modifier = Modifier.fillMaxWidth()) { Text("Import JSON backup") }
+                    VoltButton("Import JSON backup", Modifier.fillMaxWidth(), height = 56.dp,
+                        onClick = { importJson.launch(arrayOf("application/json", "text/plain")) })
                     TextButton(onClick = { confirmDeleteAll = true }) {
                         Text("Delete all history", color = MaterialTheme.colorScheme.error)
                     }
@@ -361,8 +478,8 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         }
         item { SectionTitle("About") }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Slab(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("TempoTrain 1.0.0", style = MaterialTheme.typography.titleMedium)
                     Text("Goal: ${settings.goal} · Equipment: ${settings.equipment} · Experience: ${settings.experience}",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

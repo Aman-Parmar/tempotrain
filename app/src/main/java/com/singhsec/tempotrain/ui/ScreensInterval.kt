@@ -1,6 +1,14 @@
 package com.singhsec.tempotrain.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +42,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,58 +78,69 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
     var setRest by remember { mutableStateOf(60) }
     var customName by remember { mutableStateOf("") }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            TempoHeader("Free · offline · on watch", Pulse)
             Spacer(Modifier.height(8.dp))
-            Text("Intervals", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-            Text("Tabata, EMOM, AMRAP and custom timers — free, offline, and on your watch too. Big countdown, audio + haptic cues.",
+            Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
+            Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         items(presets) { p ->
             val config = presetToConfig(p)
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+                Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(p.name, style = MaterialTheme.typography.titleMedium)
+                        MicroLabel(config.mode.name, MaterialTheme.colorScheme.secondary)
+                        Text(p.name.uppercase(), style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             when (config.mode) {
-                                IntervalMode.AMRAP -> "As many rounds as possible in ${formatClock(p.workSec)}"
-                                IntervalMode.EMOM -> "Every minute × ${p.rounds} · work target ${formatClock(p.workSec)}"
-                                else -> "Work ${formatClock(p.workSec)} · rest ${formatClock(p.restSec)} · ${p.rounds} rounds" +
-                                    if (p.sets > 1) " · ${p.sets} sets" else ""
-                            } + " · total ${formatClock(config.totalSec())}",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                IntervalMode.AMRAP -> "AS MANY ROUNDS AS POSSIBLE"
+                                IntervalMode.EMOM -> "EVERY MINUTE × ${p.rounds} · WORK ${formatClock(p.workSec)}"
+                                else -> "WORK ${formatClock(p.workSec)} / REST ${formatClock(p.restSec)} × ${p.rounds}" +
+                                    if (p.sets > 1) " · ${p.sets} SETS" else ""
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(formatClock(config.totalSec()), fontSize = 26.sp,
+                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                        MicroLabel("Total")
+                    }
+                    Spacer(Modifier.width(12.dp))
                     if (p.custom) IconButton(onClick = { vm.deletePreset(p.id) }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete ${p.name}")
                     }
-                    Button(onClick = { onPlay(p.name, config) }) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = "Start ${p.name}"); Text("Start")
+                    Box(Modifier.size(60.dp).clip(SlabShape).background(Pulse)
+                        .clickable(role = Role.Button) { onPlay(p.name, config) }
+                        .semantics { contentDescription = "Start ${p.name}" },
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.PlayArrow, contentDescription = null, tint = Ink,
+                            modifier = Modifier.size(32.dp))
                     }
                 }
             }
         }
         item {
-            OutlinedButton(onClick = { showCustom = !showCustom }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null)
-                Text(if (showCustom) "Hide custom builder" else "Build custom interval")
-            }
+            GhostButton(if (showCustom) "Hide custom builder" else "+ Build custom interval",
+                Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary, height = 60.dp,
+                onClick = { showCustom = !showCustom })
         }
         if (showCustom) item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Custom interval", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (m in IntervalMode.values()) {
-                            FilterChip(selected = mode == m, onClick = {
-                                mode = m
-                                when (m) {
-                                    IntervalMode.TABATA -> { work = 20; rest = 10; rounds = 8 }
-                                    IntervalMode.EMOM -> { work = 40; rest = 20; rounds = 10 }
-                                    IntervalMode.AMRAP -> { work = 720; rest = 0; rounds = 1 }
-                                    IntervalMode.CUSTOM -> { work = 40; rest = 20; rounds = 8 }
-                                }
-                            }, label = { Text(m.name) })
+            Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+                Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("CUSTOM INTERVAL", style = MaterialTheme.typography.titleLarge)
+                    ChipRow(IntervalMode.values().map { it.name }, mode.name) { picked ->
+                        mode = IntervalMode.valueOf(picked)
+                        when (mode) {
+                            IntervalMode.TABATA -> { work = 20; rest = 10; rounds = 8 }
+                            IntervalMode.EMOM -> { work = 40; rest = 20; rounds = 10 }
+                            IntervalMode.AMRAP -> { work = 720; rest = 0; rounds = 1 }
+                            IntervalMode.CUSTOM -> { work = 40; rest = 20; rounds = 8 }
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -133,17 +159,16 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                     OutlinedTextField(customName, { customName = it },
                         label = { Text("Preset name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = {
+                        GhostButton("Save preset", Modifier.weight(1f), height = 60.dp, onClick = {
                             vm.addPreset(IntervalPreset(
                                 name = customName.ifBlank { "${mode.name} ${formatClock(work)}/${formatClock(rest)} ×$rounds" },
                                 mode = mode.name, workSec = work, restSec = rest, rounds = rounds,
                                 sets = sets, setRestSec = setRest, custom = true))
                             customName = ""
-                        }, modifier = Modifier.weight(1f)) { Text("Save preset") }
-                        Button(onClick = { onPlay(customName.ifBlank { "Custom interval" }, config) },
-                            modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null); Text("Start")
-                        }
+                        })
+                        VoltButton("Start", Modifier.weight(1f), color = MaterialTheme.colorScheme.secondary, height = 60.dp,
+                            showPlay = true,
+                            onClick = { onPlay(customName.ifBlank { "Custom interval" }, config) })
                     }
                 }
             }
@@ -203,70 +228,108 @@ fun IntervalPlayerScreen(
         }
     }
 
-    val (label, color) = when (state.phase) {
-        Phase.READY -> "Get ready" to MaterialTheme.colorScheme.secondary
-        Phase.WORK -> (if (config.mode == IntervalMode.AMRAP) "AMRAP" else "Work") to MaterialTheme.colorScheme.primary
-        Phase.REST -> "Rest" to MaterialTheme.colorScheme.secondary
-        Phase.SET_REST -> "Set rest" to MaterialTheme.colorScheme.secondary
-        Phase.DONE -> "Done" to MaterialTheme.colorScheme.primary
+    // Phase floods the screen: work = cyan, rest = carbon/amber, ready = volt.
+    val flood by animateColorAsState(when (state.phase) {
+        Phase.WORK -> Pulse
+        Phase.READY -> Volt
+        Phase.DONE -> Volt
+        else -> Ink
+    }, tween(400), label = "flood")
+    val onFlood = if (state.phase == Phase.REST || state.phase == Phase.SET_REST)
+        Color(0xFFF4F7EC) else Ink
+    val label = when (state.phase) {
+        Phase.READY -> "Get ready"
+        Phase.WORK -> if (config.mode == IntervalMode.AMRAP) "AMRAP" else "Work"
+        Phase.REST -> "Rest"
+        Phase.SET_REST -> "Set rest"
+        Phase.DONE -> "Done"
+    }
+    val accent = when (state.phase) {
+        Phase.REST, Phase.SET_REST -> RestAmber
+        else -> Ink
     }
 
-    Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spacer(Modifier.height(12.dp))
-        Text(name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-        Text(
-            when (config.mode) {
-                IntervalMode.AMRAP -> "Tap + Round each time you finish a round"
-                IntervalMode.EMOM -> "Minute ${state.round} of ${config.rounds}"
-                else -> "Round ${state.round} of ${config.rounds}" +
-                    if (config.sets > 1) " · Set ${state.set} of ${config.sets}" else ""
-            },
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(8.dp))
-        BigCountdown(
-            if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeftInPhase), label, color)
-        Text("Elapsed ${formatClock(state.elapsedSec)} · Total ${formatClock(config.totalSec())}",
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (config.mode == IntervalMode.AMRAP) {
-            Text("Rounds completed: ${state.amrapRounds}", style = MaterialTheme.typography.titleLarge)
-            Button(onClick = { engine.addAmrapRound(); state = engine.state }) { Text("+ Round") }
-        }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (state.phase != Phase.DONE) {
-                Button(onClick = {
-                    if (state.running) {
-                        accumulatedMs += android.os.SystemClock.elapsedRealtime() - runningSinceMs
-                        engine.pause()
-                    } else {
-                        if (startedAt == 0L) startedAt = System.currentTimeMillis()
-                        runningSinceMs = android.os.SystemClock.elapsedRealtime()
-                        engine.start()
-                    }
-                    state = engine.state
-                }, modifier = Modifier.weight(1f)) {
-                    Text(if (state.running) "Pause" else if (state.elapsedSec == 0) "Start" else "Resume")
-                }
-                OutlinedButton(onClick = {
-                    val cues = engine.skip(); state = engine.state
-                    // Skipping the final phase finishes the workout: log it too.
-                    accumulatedMs = engine.state.elapsedSec * 1000L
-                    if (state.running) runningSinceMs = android.os.SystemClock.elapsedRealtime()
-                    playCues(cues)
-                    logIfDone()
-                }, modifier = Modifier.weight(1f)) { Text("Skip") }
+    Column(Modifier.fillMaxSize().background(flood).padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(name.uppercase(), fontSize = 20.sp, fontWeight = FontWeight.Black,
+                    color = onFlood, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    when (config.mode) {
+                        IntervalMode.AMRAP -> "TAP + ROUND EACH FINISHED ROUND"
+                        IntervalMode.EMOM -> "MINUTE ${state.round} OF ${config.rounds}"
+                        else -> "ROUND ${state.round} OF ${config.rounds}" +
+                            if (config.sets > 1) " · SET ${state.set} OF ${config.sets}" else ""
+                    },
+                    style = MaterialTheme.typography.labelSmall, color = onFlood.copy(alpha = 0.75f))
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatClock(state.elapsedSec), fontSize = 24.sp,
+                    fontWeight = FontWeight.Black, color = onFlood, fontFeatureSettings = "tnum")
+                Text("OF ${formatClock(config.totalSec())}",
+                    style = MaterialTheme.typography.labelSmall, color = onFlood.copy(alpha = 0.75f))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = {
-                engine.reset(); state = engine.state; logged = false; startedAt = 0
-                accumulatedMs = 0; runningSinceMs = 0
-            },
-                modifier = Modifier.weight(1f)) { Text("Reset") }
-            OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text("Close") }
+        Spacer(Modifier.height(14.dp))
+        if (config.mode != IntervalMode.AMRAP) {
+            RoundPips(config.rounds, state.round, onFlood,
+                trackColor = onFlood.copy(alpha = 0.3f))
         }
-        Text("Runs the same on your watch — start intervals from your wrist when your phone is in your bag.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        MicroLabel(label, accent)
+        Text(if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeftInPhase),
+            fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
+            letterSpacing = (-4).sp, color = onFlood, fontFeatureSettings = "tnum", maxLines = 1,
+            modifier = Modifier.semantics {
+                contentDescription = "$label, ${state.secondsLeftInPhase} seconds remaining"
+            })
+        if (config.mode == IntervalMode.AMRAP) {
+            Text("${state.amrapRounds} ROUNDS DONE", fontSize = 22.sp,
+                fontWeight = FontWeight.Black, color = onFlood)
+            Spacer(Modifier.height(12.dp))
+            VoltButton("+ Round", Modifier.fillMaxWidth(), color = Ink, contentColor = Pulse,
+                height = 68.dp, onClick = { engine.addAmrapRound(); state = engine.state })
+        }
+        Spacer(Modifier.weight(1f))
+        if (state.phase != Phase.DONE) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                VoltButton(
+                    if (state.running) "Pause" else if (state.elapsedSec == 0) "Start" else "Resume",
+                    Modifier.weight(1.4f), color = onFlood, contentColor = flood, height = 72.dp,
+                    onClick = {
+                        if (state.running) {
+                            accumulatedMs += android.os.SystemClock.elapsedRealtime() - runningSinceMs
+                            engine.pause()
+                        } else {
+                            if (startedAt == 0L) startedAt = System.currentTimeMillis()
+                            runningSinceMs = android.os.SystemClock.elapsedRealtime()
+                            engine.start()
+                        }
+                        state = engine.state
+                    })
+                GhostButton("Skip", Modifier.weight(1f), color = onFlood, height = 72.dp,
+                    onClick = {
+                        val cues = engine.skip(); state = engine.state
+                        accumulatedMs = engine.state.elapsedSec * 1000L
+                        if (state.running) runningSinceMs = android.os.SystemClock.elapsedRealtime()
+                        playCues(cues)
+                        logIfDone()
+                    })
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GhostButton("Reset", Modifier.weight(1f), color = onFlood, height = 56.dp,
+                onClick = {
+                    engine.reset(); state = engine.state; logged = false; startedAt = 0
+                    accumulatedMs = 0; runningSinceMs = 0
+                })
+            GhostButton("Close", Modifier.weight(1f), color = onFlood, height = 56.dp,
+                onClick = onDone)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text("Audio + haptic cues at every change. Runs the same on your watch.",
+            style = MaterialTheme.typography.bodySmall, color = onFlood.copy(alpha = 0.75f))
     }
 }

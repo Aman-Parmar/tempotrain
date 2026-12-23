@@ -32,7 +32,7 @@ class NextWorkoutComplicationService : SuspendingComplicationDataSourceService()
                 "Next workout $nextWorkout" + if (streak > 0) ", $streak day streak" else ""
             ).build()
         )
-            .setTitle(PlainComplicationText.Builder("Next").build())
+            .setTitle(PlainComplicationText.Builder("TEMPO").build())
             .setTapAction(tap)
             .build()
     }

@@ -68,9 +68,10 @@ import com.singhsec.tempotrain.wear.sync.WatchSender
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val Volt = Color(0xFFB6F09C)
-private val Amber = Color(0xFFFFC857)
-private val Ink = Color(0xFF0B0F0C)
+private val Volt = Color(0xFFC8FF00)
+private val Amber = Color(0xFFFFB300)
+private val Pulse = Color(0xFF00E5FF)
+private val Ink = Color(0xFF060807)
 
 private sealed interface Screen {
     data object Home : Screen
@@ -120,7 +121,7 @@ fun WearApp() {
         sync = WatchPrefs.load(context)
         scope.launch { WatchSender.retryUnsynced(context) }
     }
-    MaterialTheme(colors = Colors(primary = Volt, secondary = Amber, background = Ink, surface = Color(0xFF151B16))) {
+    MaterialTheme(colors = Colors(primary = Volt, secondary = Amber, background = Ink, surface = Color(0xFF101312))) {
         Scaffold(timeText = { TimeText() }) {
             Box(Modifier.fillMaxSize().background(Ink)) {
                 when (val s = screen) {
@@ -165,12 +166,16 @@ private fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 28.dp)) {
-                    Text("TEMPO TRAIN", color = Volt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text("Next: ${sync.nextWorkout}", fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center)
+                    Text("/// TEMPOTRAIN", color = Volt, fontSize = 13.sp,
+                        fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("NEXT", color = Color(0xFFA8B5A4), fontSize = 11.sp,
+                        fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                    Text(sync.nextWorkout.uppercase(), fontSize = 30.sp, lineHeight = 32.sp,
+                        fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                     Text(
-                        if (sync.streak > 0) "${sync.streak}-day streak" else "Ready to train",
-                        color = Color(0xFFC9D4C5), fontSize = 13.sp)
+                        if (sync.streak > 0) "${sync.streak}-DAY STREAK" else "READY TO TRAIN",
+                        color = Volt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp)
                     if (!sync.fromPhone) Text("Starter routines — syncs with phone when paired",
                         color = Color(0xFF8A978A), fontSize = 11.sp, textAlign = TextAlign.Center)
                 }
@@ -257,7 +262,7 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
             Text("✓ Done", color = Volt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
             Text("${routine.name} · ${logged.size} sets", textAlign = TextAlign.Center)
             Text("Saved on watch; syncs to phone automatically.", fontSize = 12.sp,
-                color = Color(0xFFC9D4C5), textAlign = TextAlign.Center)
+                color = Color(0xFFA8B5A4), textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
             Chip(onClick = onDone, label = { Text("Home") })
         }
@@ -270,10 +275,12 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     if (restLeft > 0) {
         Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center) {
-            Text("REST", color = Amber, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(formatClock(restLeft), color = Amber, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+            Text("REST", color = Amber, fontSize = 15.sp, fontWeight = FontWeight.Black,
+                letterSpacing = 3.sp)
+            Text(formatClock(restLeft), color = Amber, fontSize = 76.sp, lineHeight = 78.sp,
+                fontWeight = FontWeight.Black)
             Text("Next: ${plan.exercise} set $setIdx", fontSize = 13.sp, textAlign = TextAlign.Center)
-            if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
+            if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF5A48), fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
                 Chip(onClick = { startRest(maxOf(0, restLeft - 15)) }, label = { Text("-15s", fontSize = 13.sp) },
@@ -295,36 +302,37 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 26.dp)) {
                     Text("${exerciseIdx + 1}/${routine.items.size} · Set $setIdx/${plan.sets}" +
                         if (plan.superset.isNotBlank()) " · Superset ${plan.superset}" else "",
-                        fontSize = 12.sp, color = Color(0xFFC9D4C5))
-                    Text(plan.exercise, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        fontSize = 12.sp, color = Color(0xFFA8B5A4))
+                    Text(plan.exercise.uppercase(), fontSize = 22.sp, lineHeight = 24.sp,
+                        fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
                     Text("Target ${plan.repBottom}–${plan.repTop} reps" +
                         if (isPro && plan.weightKg > 0) " · Pro target ${trimNum(displayWeight(plan.weightKg, unit))} $unit" else "",
                         fontSize = 12.sp, color = Volt)
-                    if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 13.sp)
+                    if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF5A48), fontSize = 13.sp)
                 }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     val stepKg = if (unit == "lb") 5.0 * 0.45359237 else 2.5
                     Button(onClick = { weight = maxOf(0.0, weight - stepKg) },
-                        modifier = Modifier.size(44.dp)) { Text("−") }
+                        modifier = Modifier.size(52.dp)) { Text("−") }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(trimNum(displayWeight(weight, unit)), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(unit, fontSize = 11.sp, color = Color(0xFFC9D4C5))
+                        Text(trimNum(displayWeight(weight, unit)), fontSize = 36.sp, fontWeight = FontWeight.Black)
+                        Text(unit, fontSize = 11.sp, color = Color(0xFFA8B5A4))
                     }
                     Button(onClick = { weight = minOf(2000.0, weight + stepKg) },
-                        modifier = Modifier.size(44.dp)) { Text("+") }
+                        modifier = Modifier.size(52.dp)) { Text("+") }
                 }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { reps = maxOf(0, reps - 1) },
-                        modifier = Modifier.size(44.dp)) { Text("−") }
+                        modifier = Modifier.size(52.dp)) { Text("−") }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$reps", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("reps", fontSize = 11.sp, color = Color(0xFFC9D4C5))
+                        Text("$reps", fontSize = 36.sp, fontWeight = FontWeight.Black)
+                        Text("reps", fontSize = 11.sp, color = Color(0xFFA8B5A4))
                     }
-                    Button(onClick = { reps = minOf(1000, reps + 1) }, modifier = Modifier.size(44.dp)) { Text("+") }
+                    Button(onClick = { reps = minOf(1000, reps + 1) }, modifier = Modifier.size(52.dp)) { Text("+") }
                 }
             }
             item {
@@ -496,24 +504,33 @@ private fun IntervalPlayerScreen(config: IntervalConfig, hrEnabled: Boolean, onD
     }
 
     val (label, color) = when (state.phase) {
-        Phase.READY -> "GET READY" to Amber
-        Phase.WORK -> (if (config.amrap) "AMRAP" else "WORK") to Volt
+        Phase.READY -> "GET READY" to Volt
+        Phase.WORK -> (if (config.amrap) "AMRAP" else "WORK") to Pulse
         Phase.REST -> "REST" to Amber
         Phase.SET_REST -> "SET REST" to Amber
         Phase.DONE -> "DONE" to Volt
     }
-    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    val flood = when (state.phase) {
+        Phase.WORK -> Pulse
+        Phase.READY, Phase.DONE -> Volt
+        else -> Ink
+    }
+    val onFlood = if (flood == Ink) Color(0xFFF4F7EC) else Ink
+    Column(Modifier.fillMaxSize().background(flood).padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
-        Text(config.name, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = color, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        Text(config.name.uppercase(), fontSize = 14.sp, fontWeight = FontWeight.Black,
+            color = onFlood, textAlign = TextAlign.Center)
+        Text(label, color = if (flood == Ink) color else onFlood, fontSize = 16.sp,
+            fontWeight = FontWeight.Black, letterSpacing = 3.sp)
         Text(if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeft),
-            color = color, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+            color = onFlood, fontSize = 76.sp, lineHeight = 78.sp, fontWeight = FontWeight.Black)
         Text(
             if (config.amrap) "Rounds: ${state.amrapRounds}"
             else "Round ${state.round}/${config.rounds}" +
                 if (config.sets > 1) " · Set ${state.set}/${config.sets}" else "",
-            fontSize = 13.sp, color = Color(0xFFC9D4C5))
-        if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
+            fontSize = 13.sp, color = onFlood.copy(alpha = 0.8f), fontWeight = FontWeight.Bold)
+        if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF5A48), fontSize = 14.sp)
         Spacer(Modifier.height(10.dp))
         if (config.amrap && state.phase == Phase.WORK) {
             Chip(onClick = { engine.addAmrapRound(); state = engine.state },
@@ -583,7 +600,7 @@ private fun SettingsScreen(hrEnabled: Boolean, onToggleHr: (Boolean) -> Unit, on
             item {
                 Text("Heart rate is optional and shown live on your watch only. It is not " +
                     "stored or synced anywhere — TempoTrain has no server.",
-                    fontSize = 11.sp, color = Color(0xFFC9D4C5), textAlign = TextAlign.Center,
+                    fontSize = 11.sp, color = Color(0xFFA8B5A4), textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 18.dp))
             }
             item {
