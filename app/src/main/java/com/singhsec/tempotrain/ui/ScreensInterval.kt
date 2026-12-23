@@ -104,7 +104,7 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(formatClock(config.totalSec()), fontSize = 26.sp,
+                        Text(formatClock(config.totalSec()), fontFamily = BarlowCondensed, fontSize = 26.sp,
                             fontWeight = FontWeight.Black)
                         MicroLabel("Total")
                     }
@@ -251,7 +251,7 @@ fun IntervalPlayerScreen(
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(name.uppercase(), fontSize = 20.sp, fontWeight = FontWeight.Black,
+                Text(name.uppercase(), fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Black,
                     color = onFlood, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     when (config.mode) {
@@ -263,7 +263,7 @@ fun IntervalPlayerScreen(
                     style = MaterialTheme.typography.labelSmall, color = onFlood.copy(alpha = 0.75f))
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(formatClock(state.elapsedSec), fontSize = 24.sp,
+                Text(formatClock(state.elapsedSec), fontFamily = BarlowCondensed, fontSize = 24.sp,
                     fontWeight = FontWeight.Black, color = onFlood)
                 Text("OF ${formatClock(config.totalSec())}",
                     style = MaterialTheme.typography.labelSmall, color = onFlood.copy(alpha = 0.75f))
@@ -277,13 +277,13 @@ fun IntervalPlayerScreen(
         Spacer(Modifier.weight(1f))
         MicroLabel(label, accent)
         Text(if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeftInPhase),
-            fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
+            fontFamily = BarlowCondensed, fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
             letterSpacing = (-4).sp, color = onFlood, maxLines = 1,
             modifier = Modifier.semantics {
                 contentDescription = "$label, ${state.secondsLeftInPhase} seconds remaining"
             })
         if (config.mode == IntervalMode.AMRAP) {
-            Text("${state.amrapRounds} ROUNDS DONE", fontSize = 22.sp,
+            Text("${state.amrapRounds} ROUNDS DONE", fontFamily = BarlowCondensed, fontSize = 22.sp,
                 fontWeight = FontWeight.Black, color = onFlood)
             Spacer(Modifier.height(12.dp))
             VoltButton("+ Round", Modifier.fillMaxWidth(), color = Ink, contentColor = Pulse,

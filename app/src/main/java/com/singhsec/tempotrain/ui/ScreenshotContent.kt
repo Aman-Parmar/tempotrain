@@ -53,7 +53,7 @@ private fun TodayContent() {
     Column {
         MicroLabel("Next workout", MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(4.dp))
-        Text("PUSH DAY", fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black,
+        Text("PUSH DAY", fontFamily = BarlowCondensed, fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black,
             letterSpacing = (-1.5).sp)
         Spacer(Modifier.height(6.dp))
         Text("DAY 1 · BENCH, OVERHEAD PRESS, ARMS",
@@ -77,7 +77,7 @@ private fun TodayContent() {
         listOf("LEG DAY", "TUE 16 DEC · 17 SETS · PHONE", "9,850", "v"),
         listOf("PULL DAY", "MON 15 DEC · 16 SETS · PHONE", "7,240", "v")
     )) {
-        Slab(Modifier.fillMaxWidth(), accent = if (accent == "p") Pulse else Volt) {
+        Slab(Modifier.fillMaxWidth(), accent = Volt) {
             Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -86,7 +86,7 @@ private fun TodayContent() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (vol.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
-                    Text(vol, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text(vol, fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black)
                     MicroLabel("kg volume")
                 }
             }
@@ -104,7 +104,7 @@ fun ShotOnboarding() = Frame {
         Spacer(Modifier.weight(1f))
         GhostButton("Skip", height = 48.dp, onClick = {})
     }
-    Text("TEMPO TRAIN", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+    Text("TEMPO TRAIN", fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
     Text("Strength + intervals. Watch-first.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -120,7 +120,7 @@ fun ShotOnboarding() = Frame {
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.uppercase(), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f))
-                if (sel) Text("●", color = Volt, fontSize = 18.sp)
+                if (sel) Box(Modifier.size(10.dp).background(Volt))
             }
         }
     }
@@ -139,11 +139,11 @@ fun ShotSession() = Frame {
     Row(verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f)) {
             MicroLabel("Now training", MaterialTheme.colorScheme.primary)
-            Text("PUSH DAY", fontSize = 38.sp, lineHeight = 40.sp,
+            Text("PUSH DAY", fontFamily = BarlowCondensed, fontSize = 38.sp, lineHeight = 40.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("24:10", fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Text("24:10", fontFamily = BarlowCondensed, fontSize = 30.sp, fontWeight = FontWeight.Black)
             MicroLabel("Elapsed")
         }
     }
@@ -168,7 +168,7 @@ fun ShotSession() = Frame {
         Box(Modifier.width(5.dp).height(44.dp).background(Volt))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("BARBELL BENCH PRESS", fontSize = 20.sp, lineHeight = 22.sp,
+            Text("BARBELL BENCH PRESS", fontFamily = BarlowCondensed, fontSize = 20.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
             Text("EST. 1RM TODAY 107.5 KG (ESTIMATE)",
                 style = MaterialTheme.typography.labelSmall,
@@ -206,12 +206,12 @@ fun ShotSession() = Frame {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(Modifier.weight(1.25f)) {
                         MicroLabel("kg")
-                        Text("85", fontSize = 30.sp, lineHeight = 32.sp,
+                        Text("85", fontFamily = BarlowCondensed, fontSize = 30.sp, lineHeight = 32.sp,
                             fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f)) {
                         MicroLabel("Reps")
-                        Text(reps, fontSize = 30.sp, lineHeight = 32.sp,
+                        Text(reps, fontFamily = BarlowCondensed, fontSize = 30.sp, lineHeight = 32.sp,
                             fontWeight = FontWeight.Black)
                     }
                 }
@@ -225,7 +225,7 @@ fun ShotRoutineDetail() = Frame {
     GhostButton("← Routines", height = 48.dp, onClick = {})
     Column {
         MicroLabel("Day 1 · Starter PPL", MaterialTheme.colorScheme.primary)
-        Text("PUSH DAY", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black,
+        Text("PUSH DAY", fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black,
             letterSpacing = (-1).sp)
     }
     VoltButton("Start workout", Modifier.fillMaxWidth(), height = 68.dp, showPlay = true,
@@ -236,16 +236,16 @@ fun ShotRoutineDetail() = Frame {
         listOf("02", "OVERHEAD PRESS", "3 SETS · 6–10 REPS · RPE 8 · REST 2:00",
             "42.5 kg × 9")
     )) {
-        Slab(Modifier.fillMaxWidth(), accent = if (index == "03") Pulse else Volt) {
+        Slab(Modifier.fillMaxWidth(), accent = Volt) {
             Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
                 Row {
-                    Text(index, fontSize = 22.sp, fontWeight = FontWeight.Black,
+                    Text(index, fontFamily = BarlowCondensed, fontSize = 22.sp, fontWeight = FontWeight.Black,
                         color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.titleLarge)
                         Text(meta, style = MaterialTheme.typography.labelSmall,
-                            color = if (index == "03") MaterialTheme.colorScheme.secondary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                     else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -254,7 +254,7 @@ fun ShotRoutineDetail() = Frame {
                     Box(Modifier.fillMaxWidth().clip(SlabShape).background(Volt).padding(14.dp)) {
                         Column {
                             MicroLabel("Next target · suggestion", Ink)
-                            Text(target, fontSize = 30.sp, fontWeight = FontWeight.Black,
+                            Text(target, fontFamily = BarlowCondensed, fontSize = 30.sp, fontWeight = FontWeight.Black,
                                 color = Ink)
                             Text("You hit 8 reps on every set at RPE 8, so add 2.5 kg. " +
                                 "Suggestion only — not medical or coaching advice.",
@@ -288,13 +288,13 @@ fun ShotIntervals() = Frame {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(total, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                    Text(total, fontFamily = BarlowCondensed, fontSize = 26.sp, fontWeight = FontWeight.Black)
                     MicroLabel("Total")
                 }
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.size(60.dp).clip(SlabShape).background(Pulse),
                     contentAlignment = Alignment.Center) {
-                    Text("▶", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text("GO", color = Ink, fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -311,13 +311,13 @@ fun ShotIntervalPlayer() {
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("TABATA CLASSIC", fontSize = 20.sp, fontWeight = FontWeight.Black,
+                    Text("TABATA CLASSIC", fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Black,
                         color = Ink)
                     Text("ROUND 5 OF 8", style = MaterialTheme.typography.labelSmall,
                         color = Ink.copy(alpha = 0.75f))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("2:11", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Ink)
+                    Text("2:11", fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black, color = Ink)
                     Text("OF 4:05", style = MaterialTheme.typography.labelSmall,
                         color = Ink.copy(alpha = 0.75f))
                 }
@@ -326,7 +326,7 @@ fun ShotIntervalPlayer() {
             RoundPips(8, 5, Ink, trackColor = Ink.copy(alpha = 0.3f))
             Spacer(Modifier.weight(1f))
             MicroLabel("Work", Ink)
-            Text("0:14", fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
+            Text("0:14", fontFamily = BarlowCondensed, fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
                 letterSpacing = (-4).sp, color = Ink)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -385,7 +385,7 @@ fun ShotTools() = Frame {
                 Readout("Bar", "20", "kg", Modifier.weight(1f), valueSize = 30)
             }
             MicroLabel("Per side", MaterialTheme.colorScheme.primary)
-            Text("25 + 25 + 10 kg", fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+            Text("25 + 25 + 10 kg", fontFamily = BarlowCondensed, fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text("Loaded total 140 kg", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -410,7 +410,7 @@ fun ShotTools() = Frame {
 fun ShotPaywall() = Frame {
     Row(Modifier.fillMaxWidth()) { Spacer(Modifier.weight(1f)); GhostButton("Close ✕", height = 48.dp, onClick = {}) }
     SlashStrip(Volt, count = 5, height = 14.dp)
-    Text("TRAIN SMARTER.", fontSize = 40.sp, lineHeight = 42.sp,
+    Text("TRAIN SMARTER.", fontFamily = BarlowCondensed, fontSize = 40.sp, lineHeight = 42.sp,
         fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
     Text("Targets, charts, tools. Data stays on your devices either way.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -483,7 +483,7 @@ fun ShotPaywall() = Frame {
                     Text(sub, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black,
+                Text(price, fontFamily = BarlowCondensed, fontSize = 28.sp, fontWeight = FontWeight.Black,
                     color = if (hl) Volt else MaterialTheme.colorScheme.onSurface)
             }
         }
@@ -537,7 +537,7 @@ fun ShotDataTrust() = Frame {
 @Composable
 fun ShotWatchOnPhone() = Frame {
     TempoHeader("On your wrist")
-    Text("LOG FROM\nTHE WATCH", fontSize = 44.sp, lineHeight = 46.sp,
+    Text("LOG FROM\nTHE WATCH", fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp,
         fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
@@ -550,9 +550,9 @@ fun ShotWatchOnPhone() = Frame {
         ) {
             MicroLabel("Bench press · set 3", Volt)
             Spacer(Modifier.height(6.dp))
-            Text("85 kg × 8", fontSize = 40.sp, fontWeight = FontWeight.Black)
+            Text("85 kg × 8", fontFamily = BarlowCondensed, fontSize = 40.sp, fontWeight = FontWeight.Black)
             Spacer(Modifier.height(4.dp))
-            Text("REST 1:12", fontSize = 20.sp, fontWeight = FontWeight.Black,
+            Text("REST 1:12", fontFamily = BarlowCondensed, fontSize = 20.sp, fontWeight = FontWeight.Black,
                 color = RestAmber)
             Spacer(Modifier.height(14.dp))
             Box(Modifier.size(64.dp).clip(CircleShape).background(Volt),
@@ -577,7 +577,7 @@ fun ShotPrStreak() = Frame {
         fill = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(20.dp)) {
             MicroLabel("New PR · Deadlift", Volt)
-            Text("180 kg", fontSize = 64.sp, lineHeight = 66.sp,
+            Text("180 kg", fontFamily = BarlowCondensed, fontSize = 64.sp, lineHeight = 66.sp,
                 fontWeight = FontWeight.Black, color = Volt)
             Text("EST. 1RM 198 KG (ESTIMATE)",
                 style = MaterialTheme.typography.labelSmall,
@@ -599,7 +599,7 @@ fun ShotPrStreak() = Frame {
         Slab(Modifier.fillMaxWidth(), accent = if (top) Volt else null) {
             Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(rank, fontSize = 24.sp, fontWeight = FontWeight.Black,
+                Text(rank, fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black,
                     color = if (top) Volt else MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -607,7 +607,7 @@ fun ShotPrStreak() = Frame {
                     MicroLabel("Heaviest $heavy")
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(e1rm, fontSize = 32.sp, fontWeight = FontWeight.Black,
+                    Text(e1rm, fontFamily = BarlowCondensed, fontSize = 32.sp, fontWeight = FontWeight.Black,
                         color = if (top) Volt else MaterialTheme.colorScheme.onSurface)
                     MicroLabel("Est. 1RM kg")
                 }

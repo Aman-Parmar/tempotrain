@@ -124,7 +124,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                 MicroLabel("Next workout", MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(4.dp))
                 Text((next?.name ?: "Create your first routine").uppercase(),
-                    fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black,
+                    fontFamily = BarlowCondensed, fontSize = 54.sp, lineHeight = 54.sp, fontWeight = FontWeight.Black,
                     letterSpacing = (-1.5).sp, maxLines = 2)
                 if (next != null) {
                     Spacer(Modifier.height(6.dp))
@@ -168,7 +168,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
             val sets = setLogs.filter { it.sessionId == s.id && !it.warmup }
             val vol = sets.sumOf { it.weightKg * it.reps }
             val isInterval = s.source == "interval" || sets.isEmpty()
-            Slab(Modifier.fillMaxWidth(), accent = if (isInterval) Pulse else Volt) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt) {
                 Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -183,7 +183,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                     }
                     if (vol > 0) Column(horizontalAlignment = Alignment.End) {
                         Text(Units.format(vol, unit).substringBefore(" "),
-                            fontSize = 24.sp, fontWeight = FontWeight.Black)
+                            fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black)
                         MicroLabel("${unit.label} volume")
                     }
                 }
@@ -219,7 +219,7 @@ fun TrainScreen(
             Slab(Modifier.fillMaxWidth(), accent = Volt, onClick = { onOpenRoutine(r) }) {
                 Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(String.format("%02d", index + 1), fontSize = 30.sp,
+                    Text(String.format("%02d", index + 1), fontFamily = BarlowCondensed, fontSize = 30.sp,
                         fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -253,7 +253,7 @@ fun TrainScreen(
         }
         items(com.singhsec.tempotrain.data.Catalog.programs.withIndex().toList()) { (index, program) ->
             val (name, days) = program
-            val accent = if (index % 2 == 0) Volt else Pulse
+            val accent = Volt
             Slab(Modifier.fillMaxWidth(), accent = accent) {
                 Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -304,7 +304,7 @@ fun RoutineDetailScreen(
             Spacer(Modifier.height(14.dp))
             MicroLabel(listOf(routine.dayLabel, routine.program).filter { it.isNotBlank() }
                 .joinToString(" · ").ifBlank { "Routine" }, Volt)
-            Text(routine.name.uppercase(), fontSize = 44.sp, lineHeight = 46.sp,
+            Text(routine.name.uppercase(), fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 2)
             Spacer(Modifier.height(14.dp))
             VoltButton("Start workout", Modifier.fillMaxWidth(), height = 68.dp, showPlay = true,
@@ -325,10 +325,10 @@ fun RoutineDetailScreen(
         items(items.withIndex().toList()) { (index, re) ->
             val suggestion = if (isPro) vm.overloadFor(re) else null
             val superset = re.supersetGroup.isNotBlank()
-            Slab(Modifier.fillMaxWidth(), accent = if (superset) Pulse else Volt) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt) {
                 Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
-                        Text(String.format("%02d", index + 1), fontSize = 22.sp,
+                        Text(String.format("%02d", index + 1), fontFamily = BarlowCondensed, fontSize = 22.sp,
                             fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -338,7 +338,7 @@ fun RoutineDetailScreen(
                                 " · REST ${formatClock(re.restSec)}" +
                                 if (superset) " · SUPERSET ${re.supersetGroup}" else "",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (superset) MaterialTheme.colorScheme.secondary
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                         else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { vm.deleteRoutineExercise(re.id) }) {
@@ -352,7 +352,7 @@ fun RoutineDetailScreen(
                             Column {
                                 MicroLabel("Next target · suggestion", Ink)
                                 Text("${Units.format(suggestion.weightKg, unit)} × ${suggestion.reps}",
-                                    fontSize = 30.sp, fontWeight = FontWeight.Black, color = Ink)
+                                    fontFamily = BarlowCondensed, fontSize = 30.sp, fontWeight = FontWeight.Black, color = Ink)
                                 Text(suggestion.reason, style = MaterialTheme.typography.bodySmall,
                                     color = Ink)
                                 Text("Suggestion only — edit freely. Not medical or coaching advice.",
@@ -455,11 +455,11 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     MicroLabel("Now training", MaterialTheme.colorScheme.primary)
-                    Text(a.name.uppercase(), fontSize = 38.sp, lineHeight = 40.sp,
+                    Text(a.name.uppercase(), fontFamily = BarlowCondensed, fontSize = 38.sp, lineHeight = 40.sp,
                         fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 2)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(formatClock(elapsed), fontSize = 30.sp, fontWeight = FontWeight.Black)
+                    Text(formatClock(elapsed), fontFamily = BarlowCondensed, fontSize = 30.sp, fontWeight = FontWeight.Black)
                     MicroLabel("Elapsed")
                     TextButton(onClick = { confirmDiscard = true }) {
                         Text("DISCARD", color = MaterialTheme.colorScheme.error,
@@ -507,13 +507,13 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                 Row(verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 12.dp)) {
                     Box(Modifier.width(5.dp).height(44.dp)
-                        .background(if (superset.isNotBlank()) Pulse
+                        .background(if (superset.isNotBlank()) MaterialTheme.colorScheme.onSurface
                                     else if (isCurrent) Volt
                                     else MaterialTheme.colorScheme.outline))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(exercise.uppercase(),
-                            fontSize = if (isCurrent) 27.sp else 20.sp,
+                            fontFamily = BarlowCondensed, fontSize = if (isCurrent) 30.sp else 22.sp,
                             lineHeight = if (isCurrent) 29.sp else 22.sp,
                             fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp,
                             color = if (isCurrent) MaterialTheme.colorScheme.onSurface
@@ -527,7 +527,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                                 "EST. 1RM TODAY ${Units.format(best, unit).uppercase()} (ESTIMATE)"
                             else "${sets.count { it.done }}/${sets.size} SETS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (superset.isNotBlank()) Pulse
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                     else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     GhostButton("Warm-up", height = 48.dp, onClick = {
@@ -627,7 +627,7 @@ private fun SetSlab(set: PlannedSet, unit: WeightUnit, isCurrent: Boolean, isPr:
     Slab(Modifier.fillMaxWidth(), fill = fill,
         accent = when {
             set.done -> Volt
-            set.supersetGroup.isNotBlank() -> Pulse
+            set.supersetGroup.isNotBlank() -> MaterialTheme.colorScheme.onSurface
             isCurrent -> Volt
             else -> null
         }) {
@@ -638,7 +638,7 @@ private fun SetSlab(set: PlannedSet, unit: WeightUnit, isCurrent: Boolean, isPr:
                     color = if (set.done) Volt else MaterialTheme.colorScheme.onSurface)
                 if (set.supersetGroup.isNotBlank()) {
                     Spacer(Modifier.width(10.dp))
-                    MicroLabel("Superset ${set.supersetGroup}", MaterialTheme.colorScheme.secondary)
+                    MicroLabel("Superset ${set.supersetGroup}")
                 }
                 if (isPr) {
                     Spacer(Modifier.width(10.dp))
@@ -695,7 +695,7 @@ private fun BigStepper(label: String, value: String, onMinus: () -> Unit, onPlus
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StepSlab(Icons.Filled.Remove, "Decrease $label", onMinus)
-            Text(value, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, maxLines = 1,
+            Text(value, fontFamily = BarlowCondensed, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, maxLines = 1,
                 modifier = Modifier.weight(1f).semantics {
                     contentDescription = "$label $value"
                 })

@@ -182,7 +182,7 @@ private fun TempoNavBar(tab: Tab, onSelect: (Tab) -> Unit) {
         Row(Modifier.fillMaxWidth().height(72.dp)) {
             for (t in Tab.values()) {
                 val sel = tab == t
-                val accent = if (t == Tab.INTERVALS) Pulse else Volt
+                val accent = Volt
                 Column(
                     Modifier.weight(1f).fillMaxHeight()
                         .background(if (sel) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
@@ -223,7 +223,7 @@ private fun OnboardingScreen(vm: AppViewModel) {
             Spacer(Modifier.weight(1f))
             GhostButton("Skip", height = 48.dp, onClick = { finish() })
         }
-        Text("TEMPO TRAIN", fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+        Text("TEMPO TRAIN", fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp, fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
         Text("Strength + intervals. Watch-first.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -240,7 +240,7 @@ private fun OnboardingScreen(vm: AppViewModel) {
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(g.uppercase(), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))
-                    if (sel) Text("●", color = Volt, fontSize = 18.sp)
+                    if (sel) Box(Modifier.size(10.dp).background(Volt))
                 }
             }
         }

@@ -161,7 +161,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                                else MaterialTheme.colorScheme.surface) {
                         Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text(String.format("%02d", rank + 1), fontSize = 24.sp,
+                            Text(String.format("%02d", rank + 1), fontFamily = BarlowCondensed, fontSize = 24.sp,
                                 fontWeight = FontWeight.Black,
                                 color = if (rank == 0) Volt else MaterialTheme.colorScheme.outline)
                             Spacer(Modifier.width(14.dp))
@@ -172,7 +172,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(Units.format(e1rm, unit).substringBefore(" "),
-                                    fontSize = 32.sp, fontWeight = FontWeight.Black,
+                                    fontFamily = BarlowCondensed, fontSize = 32.sp, fontWeight = FontWeight.Black,
                                     color = if (rank == 0) Volt
                                             else MaterialTheme.colorScheme.onSurface)
                                 MicroLabel("Est. 1RM ${unit.label}")
@@ -205,7 +205,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             }
             val vol = sets.filter { !it.warmup }.sumOf { it.weightKg * it.reps }
             Slab(Modifier.fillMaxWidth(),
-                accent = if (s.source == "interval") Pulse else Volt) {
+                accent = Volt) {
                 Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -279,7 +279,7 @@ fun LibraryScreen(
             }
         }
         items(filtered) { e ->
-            Slab(Modifier.fillMaxWidth(), accent = if (e.custom) Pulse else null,
+            Slab(Modifier.fillMaxWidth(), accent = if (e.custom) Volt else null,
                 onClick = if (onPick != null) ({ onPick.invoke(e) }) else null) {
                 Row(Modifier.padding(start = 18.dp, end = 12.dp, top = 13.dp, bottom = 13.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -294,7 +294,7 @@ fun LibraryScreen(
                     if (onPick != null) Box(Modifier.size(48.dp).clip(SlabShape).background(Volt)
                         .semantics { contentDescription = "Add ${e.name}" },
                         contentAlignment = Alignment.Center) {
-                        Text("+", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                        Text("+", color = Ink, fontFamily = BarlowCondensed, fontSize = 26.sp, fontWeight = FontWeight.Black)
                     }
                 }
             }

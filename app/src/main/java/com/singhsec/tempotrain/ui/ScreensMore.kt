@@ -111,7 +111,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                         MicroLabel("Per side", MaterialTheme.colorScheme.primary)
                         Text(if (plan.perSide.isEmpty()) "BAR ONLY"
                             else plan.perSide.joinToString(" + ") { Units.format(it, unit) },
-                            fontSize = 30.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
+                            fontFamily = BarlowCondensed, fontSize = 30.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
                         Text("Loaded total ${Units.format(plan.achievedKg, unit)}" +
                             if (plan.remainderKg > 0.01) " (${Units.format(plan.remainderKg, unit)} short of target with these plates)" else "",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -201,7 +201,7 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
             GhostButton("Close ✕", height = 48.dp, onClick = onBack)
         }
         SlashStrip(Volt, count = 5, height = 14.dp)
-        Text("TRAIN SMARTER.", fontSize = 40.sp, lineHeight = 42.sp,
+        Text("TRAIN SMARTER.", fontFamily = BarlowCondensed, fontSize = 40.sp, lineHeight = 42.sp,
             fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
         Text("Targets, charts, tools. Data stays on your devices either way.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -333,7 +333,7 @@ private fun PlanSlab(title: String, price: String, sub: String, selected: Boolea
                 Text(sub, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black, color = if (selected) Volt
+            Text(price, fontFamily = BarlowCondensed, fontSize = 28.sp, fontWeight = FontWeight.Black, color = if (selected) Volt
                 else MaterialTheme.colorScheme.onSurface)
         }
     }
@@ -509,6 +509,9 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
                     Text("TempoTrain 1.0.0", style = MaterialTheme.typography.titleMedium)
                     Text("Goal: ${settings.goal} · Equipment: ${settings.equipment} · Experience: ${settings.experience}",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Type: Barlow + Barlow Condensed, SIL Open Font License 1.1.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = {

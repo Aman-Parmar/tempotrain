@@ -10,10 +10,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "docs/play"
 SHOTS = ROOT / "docs/screenshots"
-CHARCOAL = (22, 26, 23)      # #161A17, brand-tinted, not pure black
+CHARCOAL = (16, 18, 16)      # #101210 green-tinted carbon
 VOLT = (200, 255, 0)
-WHITE = (244, 247, 236)
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+WHITE = (242, 240, 230)  # #F2F0E6 chalk
+FONT = str(ROOT / "app/src/main/res/font/barlow_condensed_bold.ttf")  # bundled OFL Barlow Condensed
 
 PHONE = [
     ("phone-01-today.png", "01-today-next-workout.png"),
@@ -88,7 +88,7 @@ def headline_variant():
         scaled = shot.resize((918, 1632), Image.LANCZOS)
         canvas.paste(scaled, ((1080 - 918) // 2, band))
         d = ImageDraw.Draw(canvas)
-        size = 76
+        size = 96
         while d.textlength(headline, font=font(size)) > 980 and size > 40:
             size -= 4
         d.text((54, band // 2), headline, font=font(size), fill=VOLT,
@@ -108,7 +108,7 @@ def feature_graphic():
     lines = [("Your watch", WHITE), ("runs the", WHITE), ("workout.", VOLT)]
     y = 92
     for text, color in lines:
-        d.text((56, y), text, font=font(74), fill=color)
+        d.text((56, y), text.upper(), font=font(92), fill=color)
         y += 92
     im.save(PLAY / "feature-graphic-1024x500.png")
 

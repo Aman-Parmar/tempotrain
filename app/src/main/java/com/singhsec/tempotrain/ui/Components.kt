@@ -141,15 +141,12 @@ fun GhostButton(text: String, modifier: Modifier = Modifier,
     }
 }
 
-/** Section header: slash mark + engraved label, no card chrome. */
+/** Section header: condensed headline, no motif, no eyebrow. */
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier,
                  accent: Color = MaterialTheme.colorScheme.primary) {
-    Row(modifier.padding(top = 14.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        SlashStrip(accent, count = 3, height = 12.dp)
-        Spacer(Modifier.width(10.dp))
-        Text(text.uppercase(), style = MaterialTheme.typography.titleLarge, letterSpacing = 0.5.sp)
-    }
+    Text(text.uppercase(), style = MaterialTheme.typography.headlineLarge,
+        modifier = modifier.padding(top = 20.dp, bottom = 4.dp))
 }
 
 /** Instrument readout: micro-label over an oversized tabular number. */
@@ -158,7 +155,7 @@ fun Readout(label: String, value: String, sub: String = "", modifier: Modifier =
             accent: Color = MaterialTheme.colorScheme.primary, valueSize: Int = 34) {
     Column(modifier) {
         MicroLabel(label, accent)
-        Text(value, fontSize = valueSize.sp, lineHeight = (valueSize * 1.05).sp,
+        Text(value, fontFamily = BarlowCondensed, fontSize = valueSize.sp, lineHeight = (valueSize * 1.05).sp,
             fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 1)
         if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -203,7 +200,7 @@ fun NumberStepper(label: String, valueText: String, onMinus: () -> Unit, onPlus:
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StepSlab(Icons.Filled.Remove, "Decrease $label", onMinus)
-            Text(valueText, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1,
+            Text(valueText, fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1,
                 modifier = Modifier.semantics { contentDescription = "$label $valueText" })
             StepSlab(Icons.Filled.Add, "Increase $label", onPlus, accent)
         }
@@ -267,16 +264,6 @@ fun BarbellArt(color: Color, modifier: Modifier = Modifier, plateColor: Color = 
             drawRect(plateColor, Offset(size.width * xFrac, cy - ph / 2), Size(pw, ph))
             drawRect(plateColor, Offset(size.width * (1f - xFrac) - pw, cy - ph / 2), Size(pw, ph))
         }
-        // pulse line through the middle
-        val pulse = Path().apply {
-            moveTo(size.width * 0.34f, cy)
-            lineTo(size.width * 0.44f, cy)
-            lineTo(size.width * 0.50f, cy - size.height * 0.30f)
-            lineTo(size.width * 0.56f, cy + size.height * 0.30f)
-            lineTo(size.width * 0.62f, cy)
-            lineTo(size.width * 0.66f, cy)
-        }
-        drawPath(pulse, plateColor, style = Stroke(width = size.height * 0.05f, cap = StrokeCap.Round))
     }
 }
 
@@ -363,7 +350,7 @@ fun CountdownRing(text: String, label: String, color: Color, fraction: Float,
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MicroLabel(label, color)
-            Text(text, fontSize = (ringSize.value * 0.30f).sp,
+            Text(text, fontFamily = BarlowCondensed, fontSize = (ringSize.value * 0.30f).sp,
                 lineHeight = (ringSize.value * 0.32f).sp, fontWeight = FontWeight.Black,
                 letterSpacing = (-2).sp, color = textColor, maxLines = 1)
         }
@@ -374,7 +361,7 @@ fun CountdownRing(text: String, label: String, color: Color, fraction: Float,
 fun BigCountdown(text: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         MicroLabel(label, color)
-        Text(text, fontSize = 120.sp, lineHeight = 122.sp, fontWeight = FontWeight.Black,
+        Text(text, fontFamily = BarlowCondensed, fontSize = 120.sp, lineHeight = 122.sp, fontWeight = FontWeight.Black,
             letterSpacing = (-3).sp, color = color, maxLines = 1,
             modifier = Modifier.semantics { contentDescription = "$label, $text remaining" })
     }
@@ -448,7 +435,7 @@ fun LineChart(values: List<Float>, modifier: Modifier = Modifier, color: Color =
         drawPath(line, color, style = Stroke(width = 5f, cap = StrokeCap.Round))
         val last = pt(values.lastIndex, values.last())
         drawCircle(color, radius = 9f, center = last)
-        drawCircle(Color.Black, radius = 4f, center = last)
+        drawCircle(Ink, radius = 4f, center = last)
     }
 }
 
