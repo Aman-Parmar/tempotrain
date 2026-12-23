@@ -37,7 +37,7 @@ class WatchDaoTest {
         payloadJson = payload, synced = synced
     )
 
-    @Test fun insertReturnsIdAndCounts() = runBlocking {
+    @Test fun insertReturnsIdAndCounts() = runBlocking<Unit> {
         val dao = db.dao()
         assertEquals(0, dao.count())
         val id = dao.insert(workout())
@@ -52,7 +52,7 @@ class WatchDaoTest {
         assertEquals(false, stored.synced)
     }
 
-    @Test fun unsyncedExcludesSyncedAndOrdersByStartedAt() = runBlocking {
+    @Test fun unsyncedExcludesSyncedAndOrdersByStartedAt() = runBlocking<Unit> {
         val dao = db.dao()
         dao.insert(workout(name = "Later", startedAt = 3_000L))
         dao.insert(workout(name = "Synced", startedAt = 1_000L, synced = true))
@@ -61,7 +61,7 @@ class WatchDaoTest {
         assertEquals(listOf("Earlier", "Later"), dao.unsynced().map { it.name })
     }
 
-    @Test fun updateMarksSyncedAndPersistsPayload() = runBlocking {
+    @Test fun updateMarksSyncedAndPersistsPayload() = runBlocking<Unit> {
         val dao = db.dao()
         val id = dao.insert(workout())
         val stored = dao.unsynced().single()
@@ -73,14 +73,14 @@ class WatchDaoTest {
         assertEquals("""{"id":"b","sets":[1]}""", dao.unsynced().single().payloadJson)
     }
 
-    @Test fun updateOfMissingRowIsNoOp() = runBlocking {
+    @Test fun updateOfMissingRowIsNoOp() = runBlocking<Unit> {
         val dao = db.dao()
         dao.update(workout().copy(id = 999L, synced = true))
         assertEquals(0, dao.count())
         assertTrue(dao.unsynced().isEmpty())
     }
 
-    @Test fun duplicatePayloadsGetDistinctRows() = runBlocking {
+    @Test fun duplicatePayloadsGetDistinctRows() = runBlocking<Unit> {
         val dao = db.dao()
         val first = dao.insert(workout())
         val second = dao.insert(workout())
@@ -89,7 +89,7 @@ class WatchDaoTest {
         assertEquals(2, dao.unsynced().size)
     }
 
-    @Test fun unicodeAndLongPayloadRoundTrips() = runBlocking {
+    @Test fun unicodeAndLongPayloadRoundTrips() = runBlocking<Unit> {
         val dao = db.dao()
         val payload = buildPayload(
             "Push 🏋 \"Day\"", 1_000L,

@@ -19,7 +19,7 @@ object Exporter {
                 .append(s.setIndex).append(',')
                 .append(finite(s.weightKg)).append(',')
                 .append(s.reps).append(',')
-                .append(s.rpe?.toString() ?: "").append(',')
+                .append(s.rpe?.takeIf { it.isFinite() }?.toString() ?: "").append(',')
                 .append(if (s.warmup) "1" else "0").append(',')
                 .append(csvField(s.supersetGroup)).append('\n')
         }
@@ -58,7 +58,7 @@ object Exporter {
         sb.append(sessions.joinToString(",") { s ->
             val items = sets.filter { it.sessionId == s.id }.joinToString(",") { l ->
                 "{\"exercise\":${q(l.exerciseName)},\"set\":${l.setIndex},\"weightKg\":${l.weightKg},\"reps\":${l.reps}," +
-                    "\"rpe\":${l.rpe?.toString() ?: "null"},\"warmup\":${l.warmup},\"superset\":${q(l.supersetGroup)},\"completedAt\":${l.completedAt}}"
+                    "\"rpe\":${l.rpe?.takeIf { it.isFinite() }?.toString() ?: "null"},\"warmup\":${l.warmup},\"superset\":${q(l.supersetGroup)},\"completedAt\":${l.completedAt}}"
             }
             "{\"name\":${q(s.name)},\"startedAt\":${s.startedAt},\"endedAt\":${s.endedAt ?: s.startedAt}," +
                 "\"source\":${q(s.source)},\"notes\":${q(s.notes)},\"sets\":[$items]}"

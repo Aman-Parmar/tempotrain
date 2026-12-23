@@ -37,7 +37,7 @@ class QaComposeTest {
         }
         compose.onNodeWithText("CHARTS & PRS").assertIsDisplayed()
         compose.onNodeWithText("PRO").assertIsDisplayed()
-        compose.onNodeWithText("See TempoTrain Pro").performClick()
+        compose.onNodeWithContentDescription("See TempoTrain Pro").performClick()
         assertEquals(1, clicks)
     }
 
@@ -48,7 +48,7 @@ class QaComposeTest {
                 ChipRow(listOf("kg", "lb"), selected) { selected = it }
             }
         }
-        compose.onNodeWithText("lb").performClick()
+        compose.onNodeWithContentDescription("lb").performClick()
         assertEquals("lb", selected)
     }
 
@@ -77,7 +77,7 @@ class QaComposeTest {
             }
         }
         compose.onNodeWithText("NO HISTORY YET").assertIsDisplayed()
-        compose.onNodeWithText("Start").performClick()
+        compose.onNodeWithContentDescription("Start").performClick()
         assertEquals(1, clicks)
         compose.onNodeWithContentDescription("2 of 5 sets done").assertExists()
     }

@@ -51,7 +51,7 @@ class QaDataTest {
 
     @After fun tearDown() { db.close() }
 
-    @Test fun roomCrudAndCascades() = runBlocking {
+    @Test fun roomCrudAndCascades() = runBlocking<Unit> {
         val dao = db.dao()
         val exId = dao.insertExercise(Exercise(name = "Bench", muscle = "Chest", equipment = "Barbell"))
         val customId = dao.insertExercise(
@@ -89,7 +89,7 @@ class QaDataTest {
         assertEquals(1, dao.exercises().first().size)
     }
 
-    @Test fun roomPresetsAndExternalIdDedupe() = runBlocking {
+    @Test fun roomPresetsAndExternalIdDedupe() = runBlocking<Unit> {
         val dao = db.dao()
         dao.insertPresets(Catalog.presets)
         val customId = dao.insertPreset(IntervalPreset(
@@ -112,7 +112,7 @@ class QaDataTest {
         assertTrue(dao.insertSession(Session(name = "A", startedAt = 1, endedAt = 2)) > 0)
     }
 
-    @Test fun importAllIdempotentAndWithinFileDuplicates() = runBlocking {
+    @Test fun importAllIdempotentAndWithinFileDuplicates() = runBlocking<Unit> {
         val dao = db.dao()
         val json = Exporter.json(
             exercises = listOf(
@@ -148,7 +148,7 @@ class QaDataTest {
         assertEquals(1, dao.routinesOnce().size)
     }
 
-    @Test fun deleteAllHistoryKeepsRoutines() = runBlocking {
+    @Test fun deleteAllHistoryKeepsRoutines() = runBlocking<Unit> {
         val dao = db.dao()
         val routineId = dao.insertRoutine(Routine(name = "Push"))
         val sessionId = dao.insertSession(Session(name = "Push", startedAt = 1, endedAt = 2))
@@ -161,7 +161,7 @@ class QaDataTest {
         assertEquals(routineId, dao.routinesOnce()[0].id)
     }
 
-    @Test fun watchIngestDedupeAndRejects() = runBlocking {
+    @Test fun watchIngestDedupeAndRejects() = runBlocking<Unit> {
         val dao = db.dao()
         val now = System.currentTimeMillis()
         val payload = "{\"id\":\"w-1\",\"name\":\"Push\",\"startedAt\":${now - 3600000}," +
@@ -176,7 +176,7 @@ class QaDataTest {
         assertEquals(1, dao.sessionsOnce().size)
     }
 
-    @Test fun settingsStoreRoundTripAndConcurrency() = runBlocking {
+    @Test fun settingsStoreRoundTripAndConcurrency() = runBlocking<Unit> {
         val store = SettingsStore(context)
         val updated = store.update {
             Settings(onboarded = true, goal = "Conditioning", equipment = "Dumbbells",
