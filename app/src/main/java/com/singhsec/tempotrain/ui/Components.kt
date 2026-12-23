@@ -72,7 +72,7 @@ fun MicroLabel(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceV
 /** Diagonal slash stripes — the TempoTrain speed mark. */
 @Composable
 fun SlashStrip(color: Color, modifier: Modifier = Modifier, height: Dp = 10.dp, count: Int = 5) {
-    Canvas(modifier.height(height).width((count * 14).dp)) {
+    Canvas(modifier.height(height).width(height * (1.4f * count + 0.8f))) {
         val w = size.height * 0.9f
         for (i in 0 until count) {
             val x = i * size.height * 1.4f
@@ -93,9 +93,9 @@ fun Slab(modifier: Modifier = Modifier, fill: Color = MaterialTheme.colorScheme.
     var m = modifier.clip(SlabShape).background(fill)
         .border(1.dp, MaterialTheme.colorScheme.outline, SlabShape)
     if (onClick != null) m = m.clickable(role = Role.Button) { onClick() }
-    Box(m) {
-        if (accent != null) Box(Modifier.align(Alignment.CenterStart).width(5.dp).fillMaxHeight().background(accent))
-        content()
+    Row(m) {
+        if (accent != null) Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
+        Box(Modifier.weight(1f)) { content() }
     }
 }
 

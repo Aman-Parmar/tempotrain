@@ -65,20 +65,20 @@ private fun WatchFrame(content: @Composable () -> Unit) {
     Text("Target 5–8 · Pro 87.5 kg", fontSize = 12.sp, color = Volt, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF5A48), fontSize = 13.sp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(52.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("87.5", fontSize = 36.sp, fontWeight = FontWeight.Black)
+            Text("87.5", fontSize = 32.sp, fontWeight = FontWeight.Black)
             Text("kg", fontSize = 11.sp, color = Color(0xFFA8B5A4))
         }
-        Button(onClick = {}, modifier = Modifier.size(52.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("+") }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(52.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("6", fontSize = 36.sp, fontWeight = FontWeight.Black)
+            Text("6", fontSize = 32.sp, fontWeight = FontWeight.Black)
             Text("reps", fontSize = 11.sp, color = Color(0xFFA8B5A4))
         }
-        Button(onClick = {}, modifier = Modifier.size(52.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("+") }
     }
     Chip(onClick = {}, label = { Text("✓ Log set") },
         colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth(0.95f))
@@ -86,7 +86,7 @@ private fun WatchFrame(content: @Composable () -> Unit) {
 
 @Composable fun ShotWatchRest() = WatchFrame {
     Text("REST", color = Amber, fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-    Text("1:12", color = Amber, fontSize = 76.sp, lineHeight = 78.sp, fontWeight = FontWeight.Black)
+    Text("1:12", color = Amber, fontSize = 68.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black)
     Text("Next: Barbell Bench Press set 3", fontSize = 13.sp, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF5A48), fontSize = 14.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.98f)) {
@@ -97,7 +97,7 @@ private fun WatchFrame(content: @Composable () -> Unit) {
 }
 
 @Composable fun ShotWatchInterval() {
-    MaterialTheme(colors = Colors(primary = Ink, secondary = Amber, background = Pulse,
+    MaterialTheme(colors = Colors(primary = Volt, secondary = Amber, background = Pulse,
         surface = Pulse)) {
         Box(Modifier.fillMaxSize().background(Pulse).padding(18.dp),
             contentAlignment = Alignment.Center) {
@@ -105,7 +105,7 @@ private fun WatchFrame(content: @Composable () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Text("TABATA CLASSIC", fontSize = 14.sp, fontWeight = FontWeight.Black, color = Ink)
     Text("WORK", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
-    Text("0:14", color = Ink, fontSize = 76.sp, lineHeight = 78.sp, fontWeight = FontWeight.Black)
+    Text("0:14", color = Ink, fontSize = 68.sp, lineHeight = 70.sp, fontWeight = FontWeight.Black)
     Text("ROUND 5/8", fontSize = 13.sp, color = Ink.copy(alpha = 0.8f),
         fontWeight = FontWeight.Bold)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
