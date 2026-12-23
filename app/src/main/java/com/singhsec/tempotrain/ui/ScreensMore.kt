@@ -84,13 +84,11 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             TempoHeader("Instruments")
             Spacer(Modifier.height(8.dp))
             Text("TOOLS", style = MaterialTheme.typography.displayMedium)
-            Text("Plate math, estimated 1RM and warm-up ramps — big enough to read between sets.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (!isPro) {
             item {
                 LockCard("Plate, 1RM & warm-up tools",
-                    "Pro unlocks the plate calculator, estimated-1RM table and warm-up ramp generator.",
+                    "Plate calculator, 1RM table, warm-up ramps.",
                     onPaywall)
             }
         } else {
@@ -201,8 +199,7 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
         SlashStrip(Volt, count = 5, height = 14.dp)
         Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
             fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
-        Text("TempoTrain Pro. The watch runs the workout — Pro adds the targets, " +
-            "charts and tools. Your data stays on your devices either way.",
+        Text("Targets, charts, tools. Data stays on your devices either way.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge)
         Slab(Modifier.fillMaxWidth(), accent = Volt) {
@@ -455,7 +452,7 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         item {
             Slab(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Export and import are always free. Files go wherever you choose — TempoTrain has no server and no account.",
+                    Text("Always free. No server, no account — files go where you choose.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GhostButton("Export CSV", Modifier.weight(1f), height = 56.dp,

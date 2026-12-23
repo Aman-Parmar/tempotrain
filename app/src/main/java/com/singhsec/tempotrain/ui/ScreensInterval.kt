@@ -83,8 +83,6 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
             TempoHeader("Free · offline", Pulse)
             Spacer(Modifier.height(8.dp))
             Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
-            Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         items(presets) { p ->
             val config = presetToConfig(p)
@@ -329,7 +327,5 @@ fun IntervalPlayerScreen(
                 onClick = onDone)
         }
         Spacer(Modifier.height(8.dp))
-        Text("Audio + haptic cues at every change. Runs the same on your watch.",
-            style = MaterialTheme.typography.bodySmall, color = onFlood.copy(alpha = 0.75f))
     }
 }

@@ -220,8 +220,7 @@ private fun OnboardingScreen(vm: AppViewModel) {
         Spacer(Modifier.height(28.dp))
         SlashStrip(Volt, count = 5, height = 14.dp)
         Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
-        Text("Your watch runs the workout. Strength + intervals, no account, " +
-            "no ads, no server — everything stays on your devices.",
+        Text("Strength + intervals. Watch-first. No account, no ads, on-device.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
@@ -244,10 +243,6 @@ private fun OnboardingScreen(vm: AppViewModel) {
         OnboardingChoice("Equipment", listOf("Full gym", "Dumbbells", "Bodyweight"), equipment) { equipment = it }
         OnboardingChoice("Experience", listOf("Beginner", "Intermediate", "Advanced"), experience) { experience = it }
         OnboardingChoice("Units", listOf("kg", "lb"), unit) { unit = it }
-        Text("Push / Pull / Leg starter routines are set up for you — edit anything. " +
-            "First workout in under a minute, on phone or wrist.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true, onClick = {

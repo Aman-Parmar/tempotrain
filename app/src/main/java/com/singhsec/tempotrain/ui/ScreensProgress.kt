@@ -90,8 +90,6 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
             TempoHeader("Always yours")
             Spacer(Modifier.height(8.dp))
             Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
-            Text("Free to view and export, Pro or not. No account, no server.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -117,7 +115,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
         if (!isPro) {
             item {
                 LockCard("Charts & PRs",
-                    "Pro adds weekly volume charts, per-exercise estimated-1RM progression and your full PR board.",
+                    "Volume charts, 1RM progression, PR board.",
                     onPaywall)
             }
         } else {
@@ -186,7 +184,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
         }
         item { SectionTitle("History") }
         if (sessions.isEmpty()) item {
-            EmptyState("No history yet", "Finished workouts and interval sessions will appear here.")
+            EmptyState("No history yet", "Finished sessions land here.")
         }
         items(sessions) { s ->
             val sets = setLogs.filter { it.sessionId == s.id }

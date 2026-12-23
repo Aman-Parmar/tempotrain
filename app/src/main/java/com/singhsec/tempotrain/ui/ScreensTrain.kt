@@ -140,9 +140,6 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                 GhostButton("Intervals — Tabata · EMOM · AMRAP", Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = onIntervals)
                 Spacer(Modifier.height(10.dp))
-                Text("Or start it on your watch — sets, rest haptics and intervals run on your wrist.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
@@ -159,13 +156,13 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
         }
         if (!isPro) item {
             LockCard("Progressive-overload targets",
-                "Pro turns your last session into a clear next weight/rep target on phone and watch, with the rule shown — never a black box.",
+                "Next weight/rep target from your last session, rule shown.",
                 onPaywall)
         }
         item { SectionTitle("Recent training") }
         if (sessions.isEmpty()) item {
             EmptyState("No workouts yet",
-                "Start your next workout above, or run an interval session. Everything you log stays on this device.")
+                "Start above. Logs stay on this device.")
         }
         items(sessions.take(8)) { s ->
             val sets = setLogs.filter { it.sessionId == s.id && !it.warmup }
@@ -213,10 +210,7 @@ fun TrainScreen(
             TempoHeader(if (isPro) "Pro · unlimited" else "${routines.size}/${AppViewModel.FREE_ROUTINES} free")
             Spacer(Modifier.height(8.dp))
             Text("TRAIN", style = MaterialTheme.typography.displayMedium)
-            Text("Your routines. Tap one to edit targets, or start it now.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(12.dp))
             GhostButton("+ New routine", Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary, height = 56.dp,
                 onClick = { if (vm.canCreateRoutine()) showCreate = true else onPaywall() })
         }
@@ -256,9 +250,6 @@ fun TrainScreen(
         }
         item { SectionTitle("Programs") }
         item {
-            Text("One tap builds every day of the program as routines you can edit.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium)
         }
         items(com.singhsec.tempotrain.data.Catalog.programs.withIndex().toList()) { (index, program) ->
             val (name, days) = program
@@ -329,7 +320,7 @@ fun RoutineDetailScreen(
         }
         if (items.isEmpty()) item {
             EmptyState("No exercises yet",
-                "Add exercises from the library, set your targets, then start from phone or watch.")
+                "Add exercises, set targets, start.")
         }
         items(items.withIndex().toList()) { (index, re) ->
             val suggestion = if (isPro) vm.overloadFor(re) else null

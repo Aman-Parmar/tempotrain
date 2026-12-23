@@ -61,9 +61,6 @@ private fun TodayContent() {
         GhostButton("Intervals — Tabata · EMOM · AMRAP", Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = {})
         Spacer(Modifier.height(10.dp))
-        Text("Or start it on your watch — sets, rest haptics and intervals run on your wrist.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Readout("Streak", "6", "days", Modifier.weight(1f))
@@ -101,8 +98,7 @@ fun ShotOnboarding() = Frame {
     Spacer(Modifier.height(8.dp))
     SlashStrip(Volt, count = 5, height = 14.dp)
     Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
-    Text("Your watch runs the workout. Strength + intervals, no account, " +
-        "no ads, no server — everything stays on your devices.",
+    Text("Strength + intervals. Watch-first. No account, no ads, on-device.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
@@ -268,9 +264,6 @@ fun ShotRoutineDetail() = Frame {
 fun ShotIntervals() = Frame {
     TempoHeader("Free · offline", Pulse)
     Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
-    Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium)
     for ((mode, name, meta, total) in listOf(
         listOf("TABATA", "TABATA CLASSIC", "WORK 0:20 / REST 0:10 × 8", "4:05"),
         listOf("EMOM", "EMOM 10", "EVERY MINUTE × 10 · WORK 0:40", "10:05"),
@@ -479,8 +472,7 @@ fun ShotPaywall() = Frame {
     SlashStrip(Volt, count = 5, height = 14.dp)
     Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
         fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
-    Text("TempoTrain Pro. The watch runs the workout — Pro adds the targets, " +
-        "charts and tools. Your data stays on your devices either way.",
+    Text("Targets, charts, tools. Data stays on your devices either way.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyLarge)
     Slab(Modifier.fillMaxWidth(), accent = Volt) {
@@ -551,4 +543,42 @@ fun ShotPaywall() = Frame {
     Text("No weekly plans, no hard paywall, no ads. History and export are never locked.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+fun ShotDataTrust() = Frame {
+    TempoHeader("Settings · data · about")
+    Text("MORE", style = MaterialTheme.typography.displayMedium)
+    SectionTitle("Your data")
+    Slab(Modifier.fillMaxWidth(), accent = Volt) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Always free. No server, no account — files go where you choose.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("Export CSV", Modifier.weight(1f), height = 56.dp, onClick = {})
+                GhostButton("Export JSON", Modifier.weight(1f), height = 56.dp, onClick = {})
+            }
+            VoltButton("Import JSON backup", Modifier.fillMaxWidth(), height = 56.dp,
+                onClick = {})
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Readout("Account", "NONE", "ever", Modifier.weight(1f), valueSize = 28)
+        Readout("Server", "NONE", "on-device", Modifier.weight(1f), valueSize = 28)
+        Readout("Internet", "NONE", "no permission", Modifier.weight(1f), valueSize = 28)
+    }
+    SectionTitle("About")
+    Slab(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("TEMPOTRAIN 1.0.0", style = MaterialTheme.typography.titleMedium)
+            Text("General fitness tracking only — not medical advice. " +
+                "Estimated 1RM and overload suggestions are estimates, not prescriptions.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            GhostButton("Privacy policy", Modifier.fillMaxWidth(), height = 52.dp, onClick = {})
+            GhostButton("Email support@singhsec.com", Modifier.fillMaxWidth(), height = 52.dp,
+                onClick = {})
+        }
+    }
 }
