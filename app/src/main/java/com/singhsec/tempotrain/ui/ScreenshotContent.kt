@@ -64,7 +64,7 @@ private fun TodayContent() {
             showPlay = true, onClick = {})
         Spacer(Modifier.height(10.dp))
         GhostButton("Intervals", Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = {})
+            color = MaterialTheme.colorScheme.onSurface, height = 60.dp, onClick = {})
         Spacer(Modifier.height(10.dp))
     }
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -268,8 +268,8 @@ fun ShotRoutineDetail() = Frame {
 
 @Composable
 fun ShotIntervals() = Frame {
-    TempoHeader("Free · offline", Pulse)
-    Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
+    TempoHeader("Free · offline", Volt)
+    Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
     for ((mode, name, meta, total) in listOf(
         listOf("TABATA", "TABATA CLASSIC", "WORK 0:20 / REST 0:10 × 8", "4:05"),
         listOf("EMOM", "EMOM 10", "EVERY MINUTE × 10 · WORK 0:40", "10:05"),
@@ -277,11 +277,11 @@ fun ShotIntervals() = Frame {
         listOf("CUSTOM", "HIIT 40/20", "WORK 0:40 / REST 0:20 × 10", "10:05"),
         listOf("CUSTOM", "SPRINT 30/30", "WORK 0:30 / REST 0:30 × 10", "9:35")
     )) {
-        Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+        Slab(Modifier.fillMaxWidth(), accent = Volt) {
             Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    MicroLabel(mode, MaterialTheme.colorScheme.secondary)
+                    MicroLabel(mode)
                     Text(name, style = MaterialTheme.typography.titleLarge)
                     Text(meta, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -291,14 +291,14 @@ fun ShotIntervals() = Frame {
                     MicroLabel("Total")
                 }
                 Spacer(Modifier.width(12.dp))
-                Box(Modifier.size(60.dp).clip(SlabShape).background(Pulse),
+                Box(Modifier.size(60.dp).clip(SlabShape).background(Volt),
                     contentAlignment = Alignment.Center) {
                     Text("GO", color = Ink, fontFamily = BarlowCondensed, fontSize = 24.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
     }
-    GhostButton("+ Build custom interval", Modifier.fillMaxWidth(), color = Pulse,
+    GhostButton("+ Build custom interval", Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface,
         height = 60.dp, onClick = {})
 }
 

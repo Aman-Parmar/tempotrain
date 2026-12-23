@@ -80,17 +80,17 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            TempoHeader("Free · offline", Pulse)
+            TempoHeader("Free · offline", Volt)
             Spacer(Modifier.height(8.dp))
-            Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
+            Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onSurface)
         }
         items(presets) { p ->
             val config = presetToConfig(p)
-            Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt) {
                 Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        MicroLabel(config.mode.name, MaterialTheme.colorScheme.secondary)
+                        MicroLabel(config.mode.name)
                         Text(p.name.uppercase(), style = MaterialTheme.typography.titleLarge,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -112,7 +112,7 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                     if (p.custom) IconButton(onClick = { vm.deletePreset(p.id) }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete ${p.name}")
                     }
-                    Box(Modifier.size(60.dp).clip(SlabShape).background(Pulse)
+                    Box(Modifier.size(60.dp).clip(SlabShape).background(Volt)
                         .clickable(role = Role.Button) { onPlay(p.name, config) }
                         .semantics { contentDescription = "Start ${p.name}" },
                         contentAlignment = Alignment.Center) {
@@ -124,11 +124,11 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
         }
         item {
             GhostButton(if (showCustom) "Hide custom builder" else "+ Build custom interval",
-                Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary, height = 60.dp,
+                Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.onSurface, height = 60.dp,
                 onClick = { showCustom = !showCustom })
         }
         if (showCustom) item {
-            Slab(Modifier.fillMaxWidth(), accent = Pulse) {
+            Slab(Modifier.fillMaxWidth(), accent = Volt) {
                 Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("CUSTOM INTERVAL", style = MaterialTheme.typography.titleLarge)
@@ -164,7 +164,7 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                                 sets = sets, setRestSec = setRest, custom = true))
                             customName = ""
                         })
-                        VoltButton("Start", Modifier.weight(1f), color = MaterialTheme.colorScheme.secondary, height = 60.dp,
+                        VoltButton("Start", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, height = 60.dp,
                             showPlay = true,
                             onClick = { onPlay(customName.ifBlank { "Custom interval" }, config) })
                     }

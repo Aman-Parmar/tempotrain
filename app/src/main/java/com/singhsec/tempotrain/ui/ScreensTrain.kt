@@ -138,7 +138,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                     onClick = { next?.let(onStartRoutine) })
                 Spacer(Modifier.height(10.dp))
                 GhostButton("Intervals", Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.secondary, height = 60.dp, onClick = onIntervals)
+                    color = MaterialTheme.colorScheme.onSurface, height = 60.dp, onClick = onIntervals)
                 Spacer(Modifier.height(10.dp))
             }
         }
