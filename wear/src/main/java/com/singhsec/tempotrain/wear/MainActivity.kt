@@ -248,11 +248,13 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
             Text("Next: ${plan.exercise} set $setIdx", fontSize = 13.sp, textAlign = TextAlign.Center)
             if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(onClick = { restLeft = maxOf(0, restLeft - 15) }, label = { Text("-15s") })
-                Chip(onClick = { restLeft += 15 }, label = { Text("+15s") })
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                Chip(onClick = { restLeft = maxOf(0, restLeft - 15) }, label = { Text("-15s") },
+                    colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
+                Chip(onClick = { restLeft += 15 }, label = { Text("+15s") },
+                    colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
                 Chip(onClick = { restLeft = 0 }, label = { Text("Skip") },
-                    colors = ChipDefaults.primaryChipColors())
+                    colors = ChipDefaults.primaryChipColors(), modifier = Modifier.weight(1f))
             }
         }
         return

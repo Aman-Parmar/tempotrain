@@ -201,8 +201,8 @@ fun ShotProgress() = Frame {
     SectionTitle("Training calendar")
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
-            Heatmap(setOf(2, 4, 6, 9, 11, 13, 16, 18, 20, 23, 25, 27, 30, 32, 34, 37, 39, 41,
-                44, 46, 48, 51, 53, 55, 58, 60, 62, 65, 67, 69, 72, 74, 76, 79, 81, 83))
+            Heatmap(setOf(1, 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 26, 29, 31, 34, 36, 38, 40,
+                43, 45, 47, 50, 52, 55, 57, 59, 61, 64, 66, 68, 71, 73, 76, 78, 80, 83))
             Spacer(Modifier.height(8.dp))
             Text("Last 12 weeks · 36 training days", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -218,8 +218,7 @@ fun ShotProgress() = Frame {
     SectionTitle("PR board")
     for ((name, meta) in listOf(
         "Deadlift" to "Heaviest 180 kg · Est. 1RM 198 kg",
-        "Barbell Back Squat" to "Heaviest 140 kg · Est. 1RM 154 kg",
-        "Barbell Bench Press" to "Heaviest 100 kg · Est. 1RM 110 kg"
+        "Barbell Back Squat" to "Heaviest 140 kg · Est. 1RM 154 kg"
     )) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp)) {

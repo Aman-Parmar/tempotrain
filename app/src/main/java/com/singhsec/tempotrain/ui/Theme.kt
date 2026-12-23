@@ -25,14 +25,20 @@ private val DarkColors = darkColorScheme(
     tertiary = Coral, background = Ink, onBackground = Color(0xFFF2F5EE),
     surface = Panel, onSurface = Color(0xFFF2F5EE),
     surfaceVariant = Color(0xFF1E2620), onSurfaceVariant = Color(0xFFC9D4C5),
-    outline = Color(0xFF3A463C), error = Coral
+    outline = Color(0xFF3A463C), error = Coral,
+    surfaceContainerLowest = Ink, surfaceContainerLow = Panel,
+    surfaceContainer = Panel, surfaceContainerHigh = Color(0xFF1E2620),
+    surfaceContainerHighest = Color(0xFF26302A)
 )
 private val LightColors = lightColorScheme(
     primary = VoltDeep, onPrimary = Color.White, secondary = Color(0xFF8A6100),
     tertiary = Color(0xFFB3402A), background = PanelLight, onBackground = Ink,
     surface = Color.White, onSurface = Ink,
     surfaceVariant = Color(0xFFE3EBDD), onSurfaceVariant = Color(0xFF33402F),
-    outline = Color(0xFF8A978A)
+    outline = Color(0xFF8A978A),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF4F7F0),
+    surfaceContainer = Color(0xFFEDF2E6), surfaceContainerHigh = Color(0xFFE3EBDD),
+    surfaceContainerHighest = Color(0xFFD8E2CF)
 )
 
 private val Type = Typography(

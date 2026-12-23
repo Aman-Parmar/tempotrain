@@ -48,29 +48,30 @@ private fun WatchFrame(content: @Composable () -> Unit) {
     Chip(onClick = {}, label = { Text("▶ Start Push Day") },
         colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth(0.95f))
     Chip(onClick = {}, label = { Text("Intervals") },
-        secondaryLabel = { Text("Tabata · EMOM · AMRAP") }, modifier = Modifier.fillMaxWidth(0.95f))
+        secondaryLabel = { Text("Tabata · EMOM · AMRAP") },
+        colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.fillMaxWidth(0.95f))
 }
 
 @Composable fun ShotWatchWorkout() = WatchFrame {
     Text("1/5 · Set 2/4", fontSize = 12.sp, color = Color(0xFFC9D4C5))
-    Text("Barbell Bench Press", fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    Text("Target 5–8 reps · Pro target 87.5 kg", fontSize = 12.sp, color = Volt, textAlign = TextAlign.Center)
+    Text("Bench Press", fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text("Target 5–8 · Pro 87.5 kg", fontSize = 12.sp, color = Volt, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF7A66), fontSize = 13.sp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(44.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(38.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("87.5", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text("87.5", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text("kg", fontSize = 11.sp, color = Color(0xFFC9D4C5))
         }
-        Button(onClick = {}, modifier = Modifier.size(44.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(38.dp)) { Text("+") }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(44.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(38.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("6", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text("6", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             Text("reps", fontSize = 11.sp, color = Color(0xFFC9D4C5))
         }
-        Button(onClick = {}, modifier = Modifier.size(44.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(38.dp)) { Text("+") }
     }
     Chip(onClick = {}, label = { Text("✓ Log set") },
         colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth(0.95f))
@@ -81,10 +82,10 @@ private fun WatchFrame(content: @Composable () -> Unit) {
     Text("1:12", color = Amber, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
     Text("Next: Barbell Bench Press set 3", fontSize = 13.sp, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chip(onClick = {}, label = { Text("-15s") })
-        Chip(onClick = {}, label = { Text("+15s") })
-        Chip(onClick = {}, label = { Text("Skip") }, colors = ChipDefaults.primaryChipColors())
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.98f)) {
+        Chip(onClick = {}, label = { Text("-15s") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
+        Chip(onClick = {}, label = { Text("+15s") }, colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
+        Chip(onClick = {}, label = { Text("Skip") }, colors = ChipDefaults.primaryChipColors(), modifier = Modifier.weight(1f))
     }
 }
 
