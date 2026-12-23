@@ -14,10 +14,10 @@ import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
-import com.singhsec.tempotrain.wear.MainActivity
+import com.singhsec.tempotrain.wear.QuickStartActivity
 import com.singhsec.tempotrain.wear.data.WatchPrefs
 
-/** Quick-start Tile: next workout + streak, tap opens TempoTrain. */
+/** Quick-start Tile: next workout + streak, tap starts that workout. */
 class QuickStartTileService : TileService() {
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
         val sync = WatchPrefs.load(this)
@@ -29,13 +29,13 @@ class QuickStartTileService : TileService() {
                 ModifiersBuilders.Modifiers.Builder()
                     .setClickable(
                         ModifiersBuilders.Clickable.Builder()
-                            .setId("open")
+                            .setId("start_next_workout")
                             .setOnClick(
                                 ActionBuilders.LaunchAction.Builder()
                                     .setAndroidActivity(
                                         ActionBuilders.AndroidActivity.Builder()
                                             .setPackageName(packageName)
-                                            .setClassName(ComponentName(this, MainActivity::class.java).className)
+                                            .setClassName(ComponentName(this, QuickStartActivity::class.java).className)
                                             .build()
                                     ).build()
                             ).build()

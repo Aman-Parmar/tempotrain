@@ -99,7 +99,7 @@ private val Amber = Color(0xFFFFB300)
 private val Pulse = Color(0xFF00E5FF)
 private val Ink = Color(0xFF101210)
 
-private sealed interface Screen {
+internal sealed interface Screen {
     data object Home : Screen
     data object Routines : Screen
     data class Workout(val routine: WatchRoutine) : Screen
@@ -108,11 +108,47 @@ private sealed interface Screen {
     data object Settings : Screen
 }
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { WearApp() }
+        val startNext = this is QuickStartActivity ||
+            intent?.getBooleanExtra(EXTRA_START_NEXT, false) == true
+        setContent { WearApp(startNextWorkout = startNext) }
     }
+
+    companion object { const val EXTRA_START_NEXT = "start_next_workout" }
+}
+
+/** Tile entry point: opens straight into the next workout, not home. */
+class QuickStartActivity : MainActivity()
+
+/**
+ * First screen on launch: an in-progress workout always resumes; a Tile
+ * tap starts the next workout; otherwise home.
+ */
+internal fun initialScreen(
+    sync: WatchSync, active: WatchActiveWorkout?, startNextWorkout: Boolean
+): Screen {
+    if (active != null) {
+        sync.routines.firstOrNull { it.name == active.routineName }
+            ?.let { return Screen.Workout(it) }
+    }
+    if (startNextWorkout) {
+        val next = sync.routines.firstOrNull { it.name == sync.nextWorkout }
+            ?: sync.routines.firstOrNull()
+        if (next != null) return Screen.Workout(next)
+    }
+    return Screen.Home
+}
+
+/** Next superset partner exercise after [exerciseIdx], or null. */
+internal fun supersetPartnerName(routine: WatchRoutine, exerciseIdx: Int): String? {
+    val plan = routine.items.getOrNull(exerciseIdx) ?: return null
+    if (plan.superset.isBlank()) return null
+    val partners = routine.items.filter { it.superset == plan.superset }
+    if (partners.size < 2) return null
+    val slot = partners.indexOf(plan)
+    return partners.getOrNull(slot + 1)?.exercise
 }
 
 fun buzz(context: Context, pattern: LongArray) {
@@ -137,10 +173,13 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-fun WearApp() {
+fun WearApp(startNextWorkout: Boolean = false) {
     val context = LocalContext.current
     var sync by remember { mutableStateOf(WatchPrefs.load(context)) }
-    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var screen by remember {
+        mutableStateOf<Screen>(
+            initialScreen(sync, ActiveWorkoutStore.load(context), startNextWorkout))
+    }
     var hrEnabled by remember { mutableStateOf(WatchPrefs.heartRateEnabled(context)) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -248,10 +287,21 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     KeepScreenOn()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var exerciseIdx by remember { mutableIntStateOf(0) }
-    var setIdx by remember { mutableIntStateOf(1) }
-    var weight by remember { mutableStateOf(routine.items.firstOrNull()?.weightKg ?: 20.0) }
-    var reps by remember { mutableIntStateOf(routine.items.firstOrNull()?.repBottom ?: 8) }
+    // Restore an in-progress workout after process death (same routine only).
+    val restored = remember {
+        ActiveWorkoutStore.load(context)?.takeIf { it.routineName == routine.name }
+    }
+    var exerciseIdx by remember {
+        mutableIntStateOf((restored?.exerciseIdx ?: 0)
+            .coerceIn(0, maxOf(0, routine.items.lastIndex)))
+    }
+    var setIdx by remember { mutableIntStateOf(restored?.setIdx ?: 1) }
+    var weight by remember {
+        mutableStateOf(restored?.weightKg ?: routine.items.firstOrNull()?.weightKg ?: 20.0)
+    }
+    var reps by remember {
+        mutableIntStateOf(restored?.reps ?: routine.items.firstOrNull()?.repBottom ?: 8)
+    }
     var restLeft by remember { mutableIntStateOf(0) }
     var restEndsAtMs by remember { mutableStateOf(0L) }
     fun startRest(sec: Int) {
@@ -259,9 +309,18 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
         restEndsAtMs = if (sec > 0) android.os.SystemClock.elapsedRealtime() + sec * 1000L else 0L
     }
     var finished by remember { mutableStateOf(false) }
-    val logged = remember { mutableStateListOf<LoggedSet>() }
-    val startedAt = remember { System.currentTimeMillis() }
+    val logged = remember {
+        mutableStateListOf<LoggedSet>().apply { restored?.let { addAll(it.logged) } }
+    }
+    val startedAt = remember { restored?.startedAt ?: System.currentTimeMillis() }
+    // Persist on every change so process death loses nothing logged.
+    LaunchedEffect(exerciseIdx, setIdx, weight, reps, logged.size, finished) {
+        if (finished) ActiveWorkoutStore.save(context, null)
+        else ActiveWorkoutStore.save(context, WatchActiveWorkout(
+            routine.name, startedAt, exerciseIdx, setIdx, weight, reps, logged.toList()))
+    }
     fun finishAndSave() {
+        ActiveWorkoutStore.save(context, null)
         if (logged.isNotEmpty()) {
             val payload = buildPayload(routine.name, startedAt, logged)
             scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
@@ -338,6 +397,10 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                         fontSize = 12.sp, color = Color(0xFFA8ADA3))
                     Text(plan.exercise.uppercase(), fontFamily = BarlowCondensed, fontSize = 22.sp, lineHeight = 24.sp,
                         fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+                    supersetPartnerName(routine, exerciseIdx)?.let { partner ->
+                        Text("Superset ${plan.superset} · then $partner",
+                            fontSize = 12.sp, color = Volt, textAlign = TextAlign.Center)
+                    }
                     Text("Target ${plan.repBottom}–${plan.repTop} reps" +
                         if (isPro && plan.weightKg > 0) " · Pro target ${trimNum(displayWeight(plan.weightKg, unit))} $unit" else "",
                         fontSize = 12.sp, color = Volt)
@@ -376,6 +439,7 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                     val lastExercise = exerciseIdx >= routine.items.lastIndex
                     when {
                         lastSet && lastExercise -> {
+                            ActiveWorkoutStore.save(context, null)
                             val payload = buildPayload(routine.name, startedAt, logged)
                             scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
                             buzz(context, longArrayOf(0, 250, 100, 250, 100, 400))

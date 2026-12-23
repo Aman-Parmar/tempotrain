@@ -167,6 +167,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
     fun deleteRoutine(id: Long) { viewModelScope.launch { dao.deleteRoutine(id); syncDerived() } }
+    fun renameRoutine(routine: Routine, name: String, dayLabel: String) {
+        val cleaned = Planning.cleanedRoutineName(name) ?: return
+        viewModelScope.launch {
+            dao.updateRoutine(routine.copy(name = cleaned,
+                dayLabel = Planning.cleanedDayLabel(dayLabel)))
+            syncDerived()
+        }
+    }
     fun addExerciseToRoutine(routineId: Long, exercise: Exercise) {
         viewModelScope.launch {
             val existing = dao.routineExercisesOnce(routineId)

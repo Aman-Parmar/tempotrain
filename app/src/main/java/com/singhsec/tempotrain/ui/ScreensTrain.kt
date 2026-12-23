@@ -291,10 +291,16 @@ fun RoutineDetailScreen(
 ) {
     val settings by vm.settings.collectAsState()
     val allItems by vm.routineExercises.collectAsState()
+    val routines by vm.routines.collectAsState()
     val isPro by vm.isPro.collectAsState()
     val unit = unitOf(settings.unit)
+    // Observe the live row so a rename shows immediately (the passed routine is a snapshot).
+    val live = routines.firstOrNull { it.id == routine.id } ?: routine
     val items = allItems.filter { it.routineId == routine.id }.sortedBy { it.sort }
     var confirmDelete by remember { mutableStateOf(false) }
+    var showRename by remember { mutableStateOf(false) }
+    var editName by remember { mutableStateOf("") }
+    var editDay by remember { mutableStateOf("") }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -302,15 +308,17 @@ fun RoutineDetailScreen(
             Spacer(Modifier.height(12.dp))
             GhostButton("← Routines", height = 48.dp, onClick = onBack)
             Spacer(Modifier.height(14.dp))
-            MicroLabel(listOf(routine.dayLabel, routine.program).filter { it.isNotBlank() }
+            MicroLabel(listOf(live.dayLabel, live.program).filter { it.isNotBlank() }
                 .joinToString(" · ").ifBlank { "Routine" }, Volt)
-            Text(routine.name.uppercase(), fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp,
+            Text(live.name.uppercase(), fontFamily = BarlowCondensed, fontSize = 44.sp, lineHeight = 46.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 2)
             Spacer(Modifier.height(14.dp))
             VoltButton("Start workout", Modifier.fillMaxWidth(), height = 68.dp, showPlay = true,
-                enabled = items.isNotEmpty(), onClick = { onStart(routine) })
+                enabled = items.isNotEmpty(), onClick = { onStart(live) })
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("Rename", Modifier.weight(1f), height = 54.dp,
+                    onClick = { editName = live.name; editDay = live.dayLabel; showRename = true })
                 GhostButton("+ Exercise", Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, height = 54.dp,
                     onClick = { onAddExercise(routine.id) })
                 GhostButton("Delete", Modifier.weight(1f),
@@ -408,10 +416,28 @@ fun RoutineDetailScreen(
     }
     if (confirmDelete) {
         AlertDialog(onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete ${routine.name}?") },
+            title = { Text("Delete ${live.name}?") },
             text = { Text("The routine is deleted. Your logged history is never deleted with it.") },
             confirmButton = { TextButton(onClick = { vm.deleteRoutine(routine.id); onBack() }) { Text("Delete") } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } })
+    }
+    if (showRename) {
+        AlertDialog(onDismissRequest = { showRename = false },
+            title = { Text("Rename routine") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(editName, { editName = it },
+                        label = { Text("Name") }, singleLine = true)
+                    OutlinedTextField(editDay, { editDay = it },
+                        label = { Text("Day label") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.renameRoutine(live, editName, editDay); showRename = false
+                }, enabled = editName.isNotBlank()) { Text("Save") }
+            },
+            dismissButton = { TextButton(onClick = { showRename = false }) { Text("Cancel") } })
     }
 }
 
@@ -483,6 +509,10 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
             SetSegments(doneCount, a.sets.size, Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             MicroLabel("$doneCount of ${a.sets.size} sets done")
+            Planning.supersetPrompt(a.sets)?.let { prompt ->
+                Spacer(Modifier.height(4.dp))
+                MicroLabel(prompt, MaterialTheme.colorScheme.primary)
+            }
         }
         if (restLeft > 0) item {
             Slab(Modifier.fillMaxWidth(), accent = RestAmber,
@@ -570,7 +600,10 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         set.done = checked
                         if (checked) {
                             set.completedAt = System.currentTimeMillis()
-                            if (!set.warmup) {
+                            // Superset partners go back-to-back: rest only
+                            // once the whole round is done.
+                            if (!set.warmup &&
+                                Planning.supersetPartnerNext(a.sets, set) == null) {
                                 restTotal = set.restSec
                                 restEndsAt = System.currentTimeMillis() + set.restSec * 1000L
                             }

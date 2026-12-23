@@ -94,4 +94,39 @@ object Planning {
 
     fun hasSavableSets(sets: List<PlannedSet>): Boolean =
         sets.any { it.done && !it.warmup }
+
+    /** Trimmed/capped routine name, or null when blank (rename keeps the old name). */
+    fun cleanedRoutineName(raw: String): String? =
+        raw.trim().take(80).trim().takeIf { it.isNotEmpty() }
+
+    fun cleanedDayLabel(raw: String): String = raw.trim().take(40).trim()
+
+    /**
+     * Superset partner still owing a set in the same round as [completed]:
+     * after A1 set 2, guidance points straight at A2 set 2 (no rest between
+     * partners). Null when the round is complete or not a superset.
+     */
+    fun supersetPartnerNext(sets: List<PlannedSet>, completed: PlannedSet): String? {
+        if (completed.warmup || completed.supersetGroup.isBlank()) return null
+        return sets.firstOrNull {
+            !it.done && !it.warmup && it.exerciseName != completed.exerciseName &&
+                it.supersetGroup == completed.supersetGroup &&
+                it.setIndex == completed.setIndex
+        }?.exerciseName
+    }
+
+    /**
+     * One-line alternating prompt for the current set, e.g.
+     * "Superset A · A2 next: Dumbbell Curl". Null outside a multi-exercise group.
+     */
+    fun supersetPrompt(sets: List<PlannedSet>): String? {
+        val current = sets.firstOrNull { !it.done && !it.warmup } ?: return null
+        val group = current.supersetGroup
+        if (group.isBlank()) return null
+        val partners = sets.filter { it.supersetGroup == group && !it.warmup }
+            .map { it.exerciseName }.distinct()
+        if (partners.size < 2) return null
+        val slot = partners.indexOf(current.exerciseName) + 1
+        return "Superset $group · $group$slot next: ${current.exerciseName}"
+    }
 }

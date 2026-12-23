@@ -25,6 +25,12 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Tile deep-link: opens straight into the next workout. -->
+        <activity
+            android:name=".QuickStartActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:excludeFromRecents="true" />
         <service android:name=".tile.QuickStartTileService" android:exported="true"
             android:label="TempoTrain quick start"
             android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
