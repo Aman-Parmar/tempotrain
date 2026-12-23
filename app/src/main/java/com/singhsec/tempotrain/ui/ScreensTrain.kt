@@ -124,7 +124,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                     Column(Modifier.weight(1f)) {
                         Text(s.name, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            LocalDate.ofInstant(java.time.Instant.ofEpochMilli(s.startedAt), ZoneId.systemDefault())
+                            java.time.Instant.ofEpochMilli(s.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
                                 .format(DateTimeFormatter.ofPattern("EEE d MMM")) +
                                 " · ${sets.size} sets" + if (vol > 0) " · ${Units.format(vol, unit)} volume" else "",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

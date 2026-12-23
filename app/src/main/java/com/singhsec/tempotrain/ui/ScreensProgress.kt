@@ -55,7 +55,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
     }
     // Heatmap last 84 days
     val trainingDays = sessions.map {
-        LocalDate.ofInstant(java.time.Instant.ofEpochMilli(it.startedAt), zone).toEpochDay()
+        java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate().toEpochDay()
     }.toSet()
     val heat = (0 until 84).filter { idx ->
         val day = today.toEpochDay() - (83 - idx)
@@ -163,7 +163,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(s.name, style = MaterialTheme.typography.titleMedium)
-                        Text(LocalDate.ofInstant(java.time.Instant.ofEpochMilli(s.startedAt), zone)
+                        Text(java.time.Instant.ofEpochMilli(s.startedAt).atZone(zone).toLocalDate()
                             .format(DateTimeFormatter.ofPattern("EEE d MMM yyyy")) +
                             " · ${sets.size} sets" + if (vol > 0) " · ${Units.format(vol, unit)}" else "" +
                             " · ${s.source}",

@@ -303,7 +303,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val allSessions = dao.sessionsOnce().filter { it.endedAt != null }
         val zone = ZoneId.systemDefault()
         val days = allSessions.map {
-            LocalDate.ofInstant(java.time.Instant.ofEpochMilli(it.startedAt), zone).toEpochDay()
+            java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate().toEpochDay()
         }.toSet()
         val streak = Streaks.currentStreak(days, LocalDate.now(zone).toEpochDay())
         val allRoutines = dao.routinesOnce()
