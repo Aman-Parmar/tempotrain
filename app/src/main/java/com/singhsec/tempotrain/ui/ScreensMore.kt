@@ -249,11 +249,12 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
         } else {
             PlanSlab("Annual", billing.prices[Products.ANNUAL] ?: "$34.99/yr",
-                "${billing.annualPerMonth} billed yearly after trial.",
+                if (billing.hasTrialOffer) "${billing.annualPerMonth} billed yearly after trial."
+                else "${billing.annualPerMonth} billed yearly.",
                 selected = selected == Products.ANNUAL, badge = "Best value") {
                 selected = Products.ANNUAL
             }
-            if (selected == Products.ANNUAL) TrialTimeline()
+            if (selected == Products.ANNUAL && billing.hasTrialOffer) TrialTimeline()
             PlanSlab("Monthly", billing.prices[Products.MONTHLY] ?: "$5.99/mo",
                 "Billed monthly. Cancel anytime in Google Play.",
                 selected = selected == Products.MONTHLY) {
@@ -266,7 +267,7 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             VoltButton(
                 when (selected) {
-                    Products.ANNUAL -> "Start 7-day free trial"
+                    Products.ANNUAL -> if (billing.hasTrialOffer) "Start 7-day free trial" else "Subscribe yearly"
                     Products.MONTHLY -> "Subscribe monthly"
                     else -> "Get lifetime Pro"
                 },
@@ -397,9 +398,17 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
         if (uri != null) scope.launch {
             try {
                 val text = context.contentResolver.openInputStream(uri)?.use { input ->
-                    val bytes = input.readBytes()
-                    if (bytes.size > 20_000_000) throw IllegalStateException("file is too large")
-                    String(bytes, Charsets.UTF_8)
+                    val buffer = ByteArray(8192)
+                    val out = java.io.ByteArrayOutputStream()
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        if (out.size() + read > 20_000_000) {
+                            throw IllegalStateException("file is too large")
+                        }
+                        out.write(buffer, 0, read)
+                    }
+                    String(out.toByteArray(), Charsets.UTF_8)
                 }
                 if (text != null) vm.importJson(text) else vm.showMessage("Could not read that file.")
             } catch (e: Exception) {
@@ -455,6 +464,24 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
                     }
                     SettingToggle("Sound cues", settings.soundCues) { v -> vm.updateSettings { it.copy(soundCues = v) } }
                     SettingToggle("Haptic cues", settings.hapticCues) { v -> vm.updateSettings { it.copy(hapticCues = v) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Goal", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        ChipRow(listOf("Build strength", "Build muscle", "Conditioning"), settings.goal) { g ->
+                            vm.updateSettings { it.copy(goal = g) }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Equipment", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        ChipRow(listOf("Full gym", "Dumbbells", "Bodyweight"), settings.equipment) { e ->
+                            vm.updateSettings { it.copy(equipment = e) }
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Experience", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        ChipRow(listOf("Beginner", "Intermediate", "Advanced"), settings.experience) { e ->
+                            vm.updateSettings { it.copy(experience = e) }
+                        }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Theme", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         ChipRow(listOf("dark", "light", "system"), settings.theme) { t ->
@@ -515,13 +542,13 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
                     Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))) } catch (_: Exception) { vm.showMessage("No browser found to open that link.") }
                     }) { Text("Privacy policy") }
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL))) } catch (_: Exception) { vm.showMessage("No browser found to open that link.") }
                     }) { Text("Support") }
                     TextButton(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL")))
+                        try { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL"))) } catch (_: Exception) { vm.showMessage("No email app found. Write to $SUPPORT_EMAIL") }
                     }) { Text("Email $SUPPORT_EMAIL") }
                 }
             }

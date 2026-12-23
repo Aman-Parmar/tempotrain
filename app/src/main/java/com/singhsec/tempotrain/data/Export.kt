@@ -17,7 +17,7 @@ object Exporter {
                 .append(csvField(session?.source ?: "")).append(',')
                 .append(csvField(s.exerciseName)).append(',')
                 .append(s.setIndex).append(',')
-                .append(s.weightKg).append(',')
+                .append(finite(s.weightKg)).append(',')
                 .append(s.reps).append(',')
                 .append(s.rpe?.toString() ?: "").append(',')
                 .append(if (s.warmup) "1" else "0").append(',')
@@ -25,6 +25,8 @@ object Exporter {
         }
         return sb.toString()
     }
+
+    internal fun finite(v: Double): Double = if (v.isFinite()) v else 0.0
 
     private fun csvField(raw: String): String {
         // Spreadsheet formula-injection guard for user-named exercises/sessions.
@@ -149,6 +151,7 @@ object Exporter {
 /** Tiny JSON parser (objects/arrays/strings/numbers/booleans/null) — no dependency needed. */
 object MiniJson {
     fun parse(text: String): Any? {
+        require(text.isNotBlank()) { "empty file" }
         require(text.length <= 20_000_000) { "file too large" }
         val p = Parser(text)
         val v = p.value()

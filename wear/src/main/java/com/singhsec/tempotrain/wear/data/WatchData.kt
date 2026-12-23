@@ -20,6 +20,9 @@ data class WatchRoutine(val name: String, val dayLabel: String, val items: List<
 object WatchPrefs {
     private const val PREFS = "tempotrain_watch"
     fun saveSync(context: Context, json: String) {
+        // Never let a malformed/empty payload overwrite good synced routines;
+        // load() would otherwise silently drop back to the starter set.
+        if (parseSync(json) == null) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("routines_json", json).apply()
     }
@@ -33,43 +36,74 @@ object WatchPrefs {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("hr_enabled", false)
 
     /** Parse the phone's Data Layer payload; fall back to built-in starter routines standalone. */
-    fun load(context: Context): WatchSync {
-        val json = routinesJson(context)
-        if (json != null) {
-            try {
-                val root = MiniJson.parse(json) as Map<*, *>
-                val routines = ((root["routines"] as? List<*>) ?: emptyList<Any>())
-                    .filterIsInstance<Map<*, *>>().map { r ->
-                        WatchRoutine(
-                            name = r["name"]?.toString() ?: "Workout",
-                            dayLabel = r["dayLabel"]?.toString() ?: "",
-                            items = ((r["items"] as? List<*>) ?: emptyList<Any>())
-                                .filterIsInstance<Map<*, *>>().map { i ->
-                                    WatchExercisePlan(
-                                        exercise = i["exercise"]?.toString() ?: "Exercise",
-                                        sets = ((i["sets"] as? Number)?.toInt() ?: 3).coerceIn(1, 20),
-                                        repBottom = ((i["repBottom"] as? Number)?.toInt() ?: 8).coerceIn(1, 200),
-                                        repTop = ((i["repTop"] as? Number)?.toInt() ?: 12).coerceIn(1, 200),
-                                        weightKg = ((i["weightKg"] as? Number)?.toDouble() ?: 20.0)
-                                            .takeIf { it.isFinite() }?.coerceIn(0.0, 2000.0) ?: 20.0,
-                                        restSec = ((i["restSec"] as? Number)?.toInt() ?: 90).coerceIn(0, 3600),
-                                        superset = i["superset"]?.toString() ?: ""
-                                    )
-                                }
-                        )
-                    }.filter { it.items.isNotEmpty() }
-                if (routines.isNotEmpty()) return WatchSync(
-                    routines = routines,
-                    nextWorkout = root["nextWorkout"]?.toString() ?: routines.first().name,
-                    streak = (root["streak"] as? Number)?.toInt() ?: 0,
-                    isPro = root["isPro"] == true,
-                    fromPhone = true,
-                    unit = if (root["unit"]?.toString() == "lb") "lb" else "kg"
-                )
-            } catch (_: Exception) { /* fall through to starter */ }
-        }
-        return WatchSync(starterRoutines, "Push Day", 0, false, fromPhone = false)
+    fun load(context: Context): WatchSync =
+        routinesJson(context)?.let { parseSync(it) }
+            ?: WatchSync(starterRoutines, "Push Day", 0, false, fromPhone = false)
+
+    // Caps keep a hostile/buggy payload from flooding the watch UI or memory.
+    private const val MAX_ROUTINES = 50
+    private const val MAX_ITEMS = 100
+    private const val MAX_NAME = 80
+
+    /** Parsed phone payload, or null when malformed/empty (caller falls back). */
+    internal fun parseSync(json: String): WatchSync? {
+        return try {
+            val root = MiniJson.parse(json) as? Map<*, *> ?: return null
+            val routines = ((root["routines"] as? List<*>) ?: emptyList<Any>())
+                .asSequence().filterIsInstance<Map<*, *>>().map { r ->
+                    WatchRoutine(
+                        name = cleanString(r["name"], MAX_NAME) ?: "Workout",
+                        dayLabel = cleanString(r["dayLabel"], 40) ?: "",
+                        items = ((r["items"] as? List<*>) ?: emptyList<Any>())
+                            .asSequence().filterIsInstance<Map<*, *>>().map { i ->
+                                val repBottom = intField(i["repBottom"], 8, 1, 200)
+                                WatchExercisePlan(
+                                    exercise = cleanString(i["exercise"], MAX_NAME) ?: "Exercise",
+                                    sets = intField(i["sets"], 3, 1, 20),
+                                    repBottom = repBottom,
+                                    // A range whose top is below its bottom is a
+                                    // payload bug; display a sane single target.
+                                    repTop = maxOf(repBottom, intField(i["repTop"], 12, 1, 200)),
+                                    weightKg = number(i["weightKg"])?.coerceIn(0.0, 2000.0) ?: 20.0,
+                                    restSec = intField(i["restSec"], 90, 0, 3600),
+                                    superset = cleanString(i["superset"], 16) ?: ""
+                                )
+                            }.take(MAX_ITEMS).toList()
+                    )
+                }.filter { it.items.isNotEmpty() }.take(MAX_ROUTINES).toList()
+            if (routines.isEmpty()) return null
+            WatchSync(
+                routines = routines,
+                // Blank/unmatched next would label one workout and start
+                // another; always point at a routine that exists.
+                nextWorkout = cleanString(root["nextWorkout"], MAX_NAME)
+                    ?.takeIf { next -> routines.any { it.name == next } }
+                    ?: routines.first().name,
+                streak = intField(root["streak"], 0, 0, 3650),
+                isPro = root["isPro"] == true,
+                fromPhone = true,
+                unit = if (cleanString(root["unit"], 8)?.lowercase() == "lb") "lb" else "kg"
+            )
+        } catch (_: Exception) { null }
     }
+
+    /** Only real strings count (numbers/objects must not stringify into labels). */
+    private fun cleanString(value: Any?, maxLen: Int): String? {
+        val text = (value as? String)?.trim() ?: return null
+        if (text.isEmpty()) return null
+        var end = minOf(text.length, maxLen)
+        if (end > 0 && end < text.length && text[end - 1].isHighSurrogate()) end--
+        return text.substring(0, end).trim().takeIf { it.isNotEmpty() }
+    }
+
+    private fun number(value: Any?): Double? = when (value) {
+        is Number -> value.toDouble()
+        is String -> value.trim().toDoubleOrNull()
+        else -> null
+    }?.takeIf { it.isFinite() }
+
+    private fun intField(value: Any?, default: Int, min: Int, max: Int): Int =
+        (number(value)?.toInt() ?: default).coerceIn(min, max)
 
     val starterRoutines: List<WatchRoutine> = listOf(
         WatchRoutine("Push Day", "Day 1", listOf(
@@ -184,7 +218,14 @@ object MiniJson {
                     i++
                     when (s[i]) {
                         'n' -> sb.append('\n'); 'r' -> sb.append('\r'); 't' -> sb.append('\t')
-                        'u' -> { sb.append(s.substring(i + 1, minOf(i + 5, s.length)).toIntOrNull(16)?.toChar() ?: '?'); i += 4 }
+                        'u' -> {
+                            require(i + 4 < s.length) { "bad unicode escape" }
+                            val hex = s.substring(i + 1, i + 5)
+                            require(hex.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) {
+                                "bad unicode escape"
+                            }
+                            sb.append(hex.toInt(16).toChar()); i += 4
+                        }
                         else -> sb.append(s[i])
                     }
                     i++

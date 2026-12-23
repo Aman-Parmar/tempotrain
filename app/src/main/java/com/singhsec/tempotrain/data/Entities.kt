@@ -163,7 +163,7 @@ interface TempoDao {
         presets: List<IntervalPreset>
     ): Triple<Int, Int, Int> {
         val existingNames = exercisesOnce().map { it.name.lowercase() }.toSet()
-        insertExercises(exercises.filter { it.name.lowercase() !in existingNames })
+        insertExercises(exercises.distinctBy { it.name.lowercase() }.filter { it.name.lowercase() !in existingNames })
         var routineCount = 0
         for ((routine, items) in routines) {
             // Skip routines that already exist with the same name+program (re-import).
@@ -182,7 +182,7 @@ interface TempoDao {
             sessionCount++
         }
         val existingPresets = presetsOnce().map { it.name.lowercase() }.toSet()
-        insertPresets(presets.filter { it.name.lowercase() !in existingPresets })
+        insertPresets(presets.distinctBy { it.name.lowercase() }.filter { it.name.lowercase() !in existingPresets })
         return Triple(sessionCount, routineCount, skipped)
     }
 

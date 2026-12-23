@@ -44,13 +44,18 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
 object Reminders {
     private const val WORK = "tempotrain_daily_reminder"
-    fun schedule(context: Context, hour: Int) {
-        val now = Calendar.getInstance()
-        val next = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0)
-            if (before(now)) add(Calendar.DAY_OF_YEAR, 1)
+    /** Minutes until the next [hour]:00 (hour clamped 0..23); always >= 1. */
+    internal fun delayMinutes(hour: Int, now: Calendar): Long {
+        val next = (now.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+            set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            if (!after(now)) add(Calendar.DAY_OF_YEAR, 1)
         }
-        val delayMin = maxOf(1L, (next.timeInMillis - now.timeInMillis) / 60000)
+        return maxOf(1L, (next.timeInMillis - now.timeInMillis) / 60000)
+    }
+
+    fun schedule(context: Context, hour: Int) {
+        val delayMin = delayMinutes(hour, Calendar.getInstance())
         val request = PeriodicWorkRequestBuilder<ReminderWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(delayMin, TimeUnit.MINUTES).build()
         WorkManager.getInstance(context)

@@ -71,6 +71,7 @@ import com.singhsec.tempotrain.wear.health.HeartRateMonitor
 import com.singhsec.tempotrain.wear.sync.WatchSender
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 val Barlow = FontFamily(
     Font(R.font.barlow_semibold, FontWeight.SemiBold),
@@ -238,7 +239,7 @@ private fun RoutineListScreen(sync: WatchSync, onPick: (WatchRoutine) -> Unit, o
     }
 }
 
-private data class LoggedSet(val exercise: String, val set: Int, val weightKg: Double, val reps: Int,
+internal data class LoggedSet(val exercise: String, val set: Int, val weightKg: Double, val reps: Int,
                              val completedAt: Long = System.currentTimeMillis())
 
 @Composable
@@ -260,6 +261,13 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     var finished by remember { mutableStateOf(false) }
     val logged = remember { mutableStateListOf<LoggedSet>() }
     val startedAt = remember { System.currentTimeMillis() }
+    fun finishAndSave() {
+        if (logged.isNotEmpty()) {
+            val payload = buildPayload(routine.name, startedAt, logged)
+            scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
+        }
+        finished = true
+    }
     val heartRate = rememberHeartRate(hrEnabled)
 
     LaunchedEffect(restEndsAtMs) {
@@ -391,15 +399,9 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                             exerciseIdx += 1; setIdx = 1
                             val next = routine.items[exerciseIdx]
                             weight = next.weightKg; reps = next.repBottom
-                        }
+                        } else finishAndSave() // skipping the last exercise ends the workout
                     }, label = { Text("Skip exercise") })
-                    Chip(onClick = {
-                        if (logged.isNotEmpty()) {
-                            val payload = buildPayload(routine.name, startedAt, logged)
-                            scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
-                        }
-                        finished = true
-                    }, label = { Text("Finish") })
+                    Chip(onClick = { finishAndSave() }, label = { Text("Finish") })
                 }
             }
         }
@@ -407,11 +409,15 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     }
 }
 
-private fun displayWeight(kg: Double, unit: String): Double =
-    if (unit == "lb") kg / 0.45359237 else kg
+internal fun displayWeight(kg: Double, unit: String): Double =
+    if (!kg.isFinite()) 0.0 else if (unit == "lb") kg / 0.45359237 else kg
 
-private fun trimNum(v: Double): String =
-    if (v == v.toInt().toDouble()) v.toInt().toString() else String.format("%.1f", v)
+internal fun trimNum(v: Double): String = when {
+    !v.isFinite() -> "0"
+    v == v.toInt().toDouble() -> v.toInt().toString()
+    // Locale.ROOT: a comma-decimal locale must not leak into labels/payloads.
+    else -> String.format(Locale.ROOT, "%.1f", v)
+}
 
 internal fun jsonQuote(s: String): String {
     val sb = StringBuilder("\"")
@@ -421,19 +427,41 @@ internal fun jsonQuote(s: String): String {
         c == '\n' -> sb.append("\\n")
         c == '\r' -> sb.append("\\r")
         c == '\t' -> sb.append("\\t")
-        c < ' ' -> sb.append("\\u%04x".format(c.code))
+        c < ' ' -> sb.append(String.format(Locale.ROOT, "\\u%04x", c.code))
         else -> sb.append(c)
     }
     return sb.append("\"").toString()
 }
 
-private fun buildPayload(name: String, startedAt: Long, sets: List<LoggedSet>): String {
+/**
+ * Watch -> phone session payload. Deliberately carries no heart-rate field:
+ * HR is live-display only, never stored or synced.
+ */
+internal fun buildPayload(
+    name: String, startedAt: Long, sets: List<LoggedSet>,
+    id: String = java.util.UUID.randomUUID().toString(),
+    endedAt: Long = System.currentTimeMillis()
+): String {
     val items = sets.joinToString(",") {
-        "{\"exercise\":${jsonQuote(it.exercise)},\"set\":${it.set},\"weightKg\":${it.weightKg},\"reps\":${it.reps}," +
+        val weightKg = if (it.weightKg.isFinite()) it.weightKg.coerceIn(0.0, 2000.0) else 0.0
+        "{\"exercise\":${jsonQuote(it.exercise)},\"set\":${it.set.coerceAtLeast(1)}," +
+            "\"weightKg\":$weightKg,\"reps\":${it.reps.coerceIn(0, 1000)}," +
             "\"completedAt\":${it.completedAt}}"
     }
-    return "{\"id\":${jsonQuote(java.util.UUID.randomUUID().toString())},\"name\":${jsonQuote(name)}," +
-        "\"startedAt\":$startedAt,\"endedAt\":${System.currentTimeMillis()},\"sets\":[$items]}"
+    return "{\"id\":${jsonQuote(id)},\"name\":${jsonQuote(name)}," +
+        "\"startedAt\":$startedAt,\"endedAt\":$endedAt,\"sets\":[$items]}"
+}
+
+/** Interval sessions log as one set; AMRAP reps are the rounds completed. No HR field. */
+internal fun buildIntervalPayload(
+    config: IntervalConfig, startedAt: Long, amrapRounds: Int,
+    id: String = java.util.UUID.randomUUID().toString(),
+    endedAt: Long = System.currentTimeMillis()
+): String {
+    val reps = (if (config.amrap) amrapRounds else config.rounds).coerceAtLeast(0)
+    return "{\"id\":${jsonQuote(id)},\"name\":${jsonQuote(config.name)}," +
+        "\"startedAt\":$startedAt,\"endedAt\":$endedAt,\"sets\":[{\"exercise\":${jsonQuote(config.name)}," +
+        "\"set\":1,\"weightKg\":0,\"reps\":$reps,\"completedAt\":$endedAt}]}"
 }
 
 @Composable
@@ -450,7 +478,7 @@ private fun rememberHeartRate(enabled: Boolean): Int? {
     return bpm
 }
 
-private val intervalPresets = listOf(
+internal val intervalPresets = listOf(
     IntervalConfig("Tabata Classic", 20, 10, 8),
     IntervalConfig("Tabata ×2 Sets", 20, 10, 8, sets = 2, setRestSec = 60),
     IntervalConfig("EMOM 10", 40, 20, 10),
@@ -498,11 +526,7 @@ private fun IntervalPlayerScreen(config: IntervalConfig, hrEnabled: Boolean, onD
         if (engine.state.phase == Phase.DONE && !logged) {
             logged = true
             val start = if (startedAt > 0) startedAt else System.currentTimeMillis()
-            val payload = "{\"id\":${jsonQuote(java.util.UUID.randomUUID().toString())}," +
-                "\"name\":${jsonQuote(config.name)},\"startedAt\":$start," +
-                "\"endedAt\":${System.currentTimeMillis()},\"sets\":[{\"exercise\":${jsonQuote(config.name)}," +
-                "\"set\":1,\"weightKg\":0,\"reps\":${if (config.amrap) engine.state.amrapRounds else config.rounds}," +
-                "\"completedAt\":${System.currentTimeMillis()}}]}"
+            val payload = buildIntervalPayload(config, start, engine.state.amrapRounds)
             scope.launch { WatchSender.saveAndSend(context, config.name, start, payload) }
         }
     }

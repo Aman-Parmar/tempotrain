@@ -22,7 +22,8 @@ object Units {
         return round(kg / incrementKg) * incrementKg
     }
     fun format(kg: Double, unit: WeightUnit): String {
-        val v = display(kg, unit)
+        val safeKg = if (kg.isFinite()) kg else 0.0
+        val v = display(safeKg, unit)
         val s = if (v == v.roundToInt().toDouble())
             java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(v.roundToInt())
         else String.format(java.util.Locale.US, "%,.1f", v)
@@ -66,7 +67,7 @@ object Plates {
         if (targetKg <= barKg) return PlatePlan(emptyList(), barKg, targetKg - barKg) // negative = bar alone exceeds target
         var perSideNeeded = (targetKg - barKg) / 2.0
         val chosen = mutableListOf<Double>()
-        for (plate in availableKg.sortedDescending()) {
+        for (plate in availableKg.filter { it.isFinite() && it > 0 }.sortedDescending()) {
             while (perSideNeeded >= plate - 1e-9) {
                 chosen.add(plate)
                 perSideNeeded -= plate
@@ -129,7 +130,8 @@ object Overload {
         repRangeTop: Int,
         incrementKg: Double = 2.5
     ): OverloadTarget? {
-        val work = lastSets.filter { it.weightKg > 0 && it.reps > 0 }
+        if (repRangeBottom < 1 || repRangeTop < repRangeBottom || incrementKg <= 0) return null
+        val work = lastSets.filter { it.weightKg.isFinite() && it.weightKg > 0 && it.reps > 0 }
         if (work.isEmpty()) return null
         val topWeight = work.maxOf { it.weightKg }
         val atTop = work.filter { it.weightKg >= topWeight - 1e-9 }
@@ -168,9 +170,11 @@ object PrDetection {
      */
     fun detect(
         exerciseName: String,
-        sessionSets: List<SetPerformance>,
-        priorSets: List<SetPerformance>
+        sessionInput: List<SetPerformance>,
+        priorInput: List<SetPerformance>
     ): List<Pr> {
+        val sessionSets = sessionInput.filter { it.weightKg.isFinite() && it.weightKg > 0 && it.reps > 0 }
+        val priorSets = priorInput.filter { it.weightKg.isFinite() && it.weightKg > 0 && it.reps > 0 }
         if (sessionSets.isEmpty() || priorSets.isEmpty()) return emptyList()
         val out = mutableListOf<Pr>()
         val priorMaxWeight = priorSets.maxOf { it.weightKg }
@@ -192,7 +196,7 @@ object PrDetection {
         return out
     }
 
-    fun volumeKg(sets: List<SetPerformance>): Double = sets.sumOf { it.weightKg * it.reps }
+    fun volumeKg(sets: List<SetPerformance>): Double = sets.filter { it.weightKg.isFinite() && it.weightKg > 0 && it.reps > 0 }.sumOf { it.weightKg * it.reps }
 }
 
 // ---------- Streaks / calendar ----------
@@ -333,7 +337,8 @@ class IntervalEngine(val config: IntervalConfig) {
                     if (config.restSec > 0) s.copy(phase = Phase.REST, secondsLeftInPhase = config.restSec)
                     else s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeftInPhase = config.workSec)
                 s.set < config.sets ->
-                    s.copy(phase = Phase.SET_REST, secondsLeftInPhase = max(1, config.setRestSec))
+                    if (config.setRestSec > 0) s.copy(phase = Phase.SET_REST, secondsLeftInPhase = config.setRestSec)
+                    else s.copy(phase = Phase.WORK, set = s.set + 1, round = 1, secondsLeftInPhase = config.workSec)
                 else -> s.copy(phase = Phase.DONE, secondsLeftInPhase = 0, running = false)
             }
             Phase.REST -> s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeftInPhase = config.workSec)

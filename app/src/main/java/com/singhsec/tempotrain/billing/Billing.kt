@@ -46,6 +46,8 @@ data class BillingState(
     val prices: Map<String, String> = Products.FALLBACK_PRICE,
     /** Annual price as a per-month equivalent, from Play at runtime. */
     val annualPerMonth: String = "$2.92/mo",
+    /** True only when Play actually returns a free-trial offer for annual. */
+    val hasTrialOffer: Boolean = false,
     val message: String? = null
 )
 
@@ -123,8 +125,16 @@ class BillingManager(context: Context) {
             details = details + list.associateBy { it.productId }
             val prices = _state.value.prices.toMutableMap()
             var annualPerMonth = _state.value.annualPerMonth
+            var hasTrialOffer = _state.value.hasTrialOffer
             for (pd in list) {
-                val price = pd.subscriptionOfferDetails?.firstOrNull()
+                val preferredOffer = pd.subscriptionOfferDetails?.firstOrNull { o ->
+                    o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L }
+                } ?: pd.subscriptionOfferDetails?.firstOrNull()
+                if (pd.productId == Products.ANNUAL) {
+                    hasTrialOffer = preferredOffer?.pricingPhases?.pricingPhaseList
+                        ?.any { it.priceAmountMicros == 0L } == true
+                }
+                val price = preferredOffer
                     ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
                     ?: pd.oneTimePurchaseOfferDetails?.formattedPrice
                 if (price != null) {
@@ -133,7 +143,7 @@ class BillingManager(context: Context) {
                     }
                 }
                 if (pd.productId == Products.ANNUAL) {
-                    val phase = pd.subscriptionOfferDetails?.firstOrNull()
+                    val phase = preferredOffer
                         ?.pricingPhases?.pricingPhaseList?.lastOrNull()
                     if (phase != null && phase.priceAmountMicros > 0) {
                         val fmt = java.text.NumberFormat.getCurrencyInstance()
@@ -142,40 +152,41 @@ class BillingManager(context: Context) {
                     }
                 }
             }
-            _state.value = _state.value.copy(prices = prices, annualPerMonth = annualPerMonth)
+            _state.value = _state.value.copy(prices = prices, annualPerMonth = annualPerMonth, hasTrialOffer = hasTrialOffer)
         }
     }
 
     private fun handlePurchases(purchases: List<Purchase>, fromSubs: Boolean?) {
-        // A fresh query that returns nothing entitled clears that source
-        // (e.g. subscription expired / account hold); listener callbacks only add.
-        var foundPro = false
-        var pending = false
+        // Acknowledge purchased entitlements (Play requirement).
         for (p in purchases) {
-            if (p.products.none { it in Products.ALL }) continue
-            when (p.purchaseState) {
-                Purchase.PurchaseState.PURCHASED -> {
-                    foundPro = true
-                    if (!p.isAcknowledged) {
-                        client.acknowledgePurchase(
-                            AcknowledgePurchaseParams.newBuilder()
-                                .setPurchaseToken(p.purchaseToken).build()
-                        ) { /* Play retries acknowledgement window; entitlement already granted */ }
-                    }
-                }
-                Purchase.PurchaseState.PENDING -> pending = true
+            if (p.products.any { it in Products.ALL } &&
+                p.purchaseState == Purchase.PurchaseState.PURCHASED && !p.isAcknowledged) {
+                client.acknowledgePurchase(
+                    AcknowledgePurchaseParams.newBuilder()
+                        .setPurchaseToken(p.purchaseToken).build()
+                ) { /* entitlement already granted; Play retries the window */ }
             }
         }
+        val snapshots = purchases.map { p ->
+            Entitlement.Snapshot(p.products, when (p.purchaseState) {
+                Purchase.PurchaseState.PURCHASED -> Entitlement.State.PURCHASED
+                Purchase.PurchaseState.PENDING -> Entitlement.State.PENDING
+                else -> Entitlement.State.OTHER
+            })
+        }
+        // A fresh query that returns nothing entitled clears that source
+        // (expired / account hold); listener callbacks only add.
         when (fromSubs) {
-            true -> { proFromSubs = foundPro; pendingSubs = pending }
-            false -> { proFromLifetime = foundPro; pendingInapp = pending }
+            true -> Entitlement.evaluate(snapshots).let {
+                proFromSubs = it.isPro; pendingSubs = it.pending }
+            false -> Entitlement.evaluate(snapshots).let {
+                proFromLifetime = it.isPro; pendingInapp = it.pending }
             null -> {
-                // Listener callback: grant immediately, attribute by product type.
-                if (purchases.any { p -> p.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                        p.products.any { it in Products.SUBS } }) proFromSubs = true
-                if (purchases.any { p -> p.purchaseState == Purchase.PurchaseState.PURCHASED &&
-                        Products.LIFETIME in p.products }) proFromLifetime = true
-                pendingListener = pending
+                if (Entitlement.evaluate(snapshots.filter {
+                        it.productIds.any { id -> id in Products.SUBS } }).isPro) proFromSubs = true
+                if (Entitlement.evaluate(snapshots.filter {
+                        Products.LIFETIME in it.productIds }).isPro) proFromLifetime = true
+                pendingListener = Entitlement.evaluate(snapshots).pending
             }
         }
         if (proFromSubs || proFromLifetime) pendingListener = false

@@ -50,8 +50,7 @@ class QuickStartTileService : TileService() {
                     .addContent(spacer(6f))
                     .addContent(text(sync.nextWorkout.uppercase(), 30f, 0xFFF2F0E6.toInt(), bold = true))
                     .addContent(spacer(4f))
-                    .addContent(text(
-                        if (sync.streak > 0) "${sync.streak}-DAY STREAK" else "READY TO TRAIN",
+                    .addContent(text(tileStreakLabel(sync.streak),
                         14f, 0xFFC8FF00.toInt(), bold = true))
                     .addContent(spacer(8f))
                     .addContent(text("START", 18f, 0xFFC8FF00.toInt(), bold = true))
@@ -94,3 +93,7 @@ class QuickStartTileService : TileService() {
         LayoutElementBuilders.Spacer.Builder()
             .setHeight(DimensionBuilders.dp(heightDp)).build()
 }
+
+/** Tile streak line; a non-positive streak is an invitation, not a count. */
+internal fun tileStreakLabel(streak: Int): String =
+    if (streak > 0) "$streak-DAY STREAK" else "READY TO TRAIN"

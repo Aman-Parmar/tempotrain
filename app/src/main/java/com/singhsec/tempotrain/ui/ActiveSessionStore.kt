@@ -42,10 +42,12 @@ object ActiveSessionStore {
     internal fun parse(json: String): ActiveSession? {
         val root = MiniJson.parse(json) as? Map<*, *> ?: return null
         val startedAt = (root["startedAt"] as? Number)?.toLong() ?: return null
-        // A stale session from days ago is not a workout in progress.
-        if (System.currentTimeMillis() - startedAt > 12L * 3600 * 1000) return null
+        // A stale session from days ago is not a workout in progress;
+        // a future-dated one is corrupt/clock-skewed beyond trust.
+        val ageMs = System.currentTimeMillis() - startedAt
+        if (ageMs > 12L * 3600 * 1000 || ageMs < -5L * 60 * 1000) return null
         val sets = ((root["sets"] as? List<*>) ?: emptyList<Any>())
-            .filterIsInstance<Map<*, *>>().map { m ->
+            .filterIsInstance<Map<*, *>>().take(500).map { m ->
                 PlannedSet(
                     exerciseName = m["exercise"]?.toString() ?: "Exercise",
                     setIndex = ((m["set"] as? Number)?.toInt() ?: 1).coerceIn(1, 100),
@@ -61,7 +63,7 @@ object ActiveSessionStore {
                 )
             }
         return ActiveSession(
-            name = root["name"]?.toString() ?: "Workout",
+            name = root["name"]?.toString()?.take(120)?.ifBlank { "Workout" } ?: "Workout",
             routineId = (root["routineId"] as? Number)?.toLong(),
             startedAt = startedAt,
             sets = sets

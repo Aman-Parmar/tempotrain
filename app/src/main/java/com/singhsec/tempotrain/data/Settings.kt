@@ -67,14 +67,17 @@ class SettingsStore(private val context: Context) {
         )
 
     /** Atomic read-modify-write: concurrent updates cannot clobber each other. */
-    suspend fun update(transform: (Settings) -> Settings) {
+    suspend fun update(transform: (Settings) -> Settings): Settings {
+        var result = Settings()
         context.dataStore.edit { p ->
             val s = transform(fromPrefs(p))
+            result = s
             p[K.onboarded] = s.onboarded; p[K.goal] = s.goal; p[K.equipment] = s.equipment
             p[K.experience] = s.experience; p[K.unit] = s.unit; p[K.rest] = s.defaultRestSec
             p[K.sound] = s.soundCues; p[K.haptics] = s.hapticCues; p[K.theme] = s.theme
             p[K.reminders] = s.reminders; p[K.reminderHour] = s.reminderHour
             p[K.nextWorkout] = s.nextWorkoutName; p[K.streak] = s.streak; p[K.proCached] = s.proCached
         }
+        return result
     }
 }

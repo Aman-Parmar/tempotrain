@@ -14,19 +14,40 @@ data class IntervalState(
     val amrapRounds: Int = 0
 )
 class IntervalEngine(val config: IntervalConfig) {
-    var state = IntervalState(secondsLeft = config.prepareSec)
+    // Degenerate configs are coerced rather than crashing or stalling on-watch:
+    // work/rounds/sets are at least 1; zero prepare starts in WORK; zero
+    // rest/set-rest skips that phase entirely.
+    private val prepareSec = max(0, config.prepareSec)
+    private val workSec = max(1, config.workSec)
+    private val restSec = max(0, config.restSec)
+    private val rounds = max(1, config.rounds)
+    private val sets = max(1, config.sets)
+    private val setRestSec = max(0, config.setRestSec)
+
+    var state = initialState()
         private set
     enum class Cue { PHASE_CHANGE, COUNTDOWN_BEEP, FINISH }
+    private fun initialState(): IntervalState =
+        if (prepareSec > 0) IntervalState(secondsLeft = prepareSec)
+        else IntervalState(phase = Phase.WORK, secondsLeft = workSec)
     fun start() { if (state.phase == Phase.DONE) reset(); state = state.copy(running = true) }
     fun pause() { state = state.copy(running = false) }
-    fun reset() { state = IntervalState(secondsLeft = config.prepareSec) }
-    fun addAmrapRound() { if (config.amrap) state = state.copy(amrapRounds = state.amrapRounds + 1) }
+    fun reset() { state = initialState() }
+    fun addAmrapRound() {
+        if (config.amrap && state.phase == Phase.WORK)
+            state = state.copy(amrapRounds = state.amrapRounds + 1)
+    }
     fun skip(): List<Cue> = if (state.phase == Phase.DONE) emptyList() else advance()
     /** Advance [seconds] ticks at once (wall-clock catch-up). */
     fun advance(seconds: Int): List<Cue> {
         if (seconds <= 0) return emptyList()
         val cues = mutableListOf<Cue>()
-        repeat(seconds) { if (state.phase != Phase.DONE) cues += tick() }
+        var remaining = seconds
+        // Stop at DONE/paused instead of spinning through a huge catch-up.
+        while (remaining > 0 && state.running && state.phase != Phase.DONE) {
+            cues += tick()
+            remaining--
+        }
         return cues.filter { it != Cue.COUNTDOWN_BEEP } +
             if (cues.lastOrNull() == Cue.COUNTDOWN_BEEP) listOf(Cue.COUNTDOWN_BEEP) else emptyList()
     }
@@ -43,16 +64,18 @@ class IntervalEngine(val config: IntervalConfig) {
     private fun advance(): List<Cue> {
         val s = state
         state = when (s.phase) {
-            Phase.READY -> s.copy(phase = Phase.WORK, round = 1, set = 1, secondsLeft = config.workSec)
+            Phase.READY -> s.copy(phase = Phase.WORK, round = 1, set = 1, secondsLeft = workSec)
             Phase.WORK -> when {
-                s.round < config.rounds ->
-                    if (config.restSec > 0) s.copy(phase = Phase.REST, secondsLeft = config.restSec)
-                    else s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeft = config.workSec)
-                s.set < config.sets -> s.copy(phase = Phase.SET_REST, secondsLeft = max(1, config.setRestSec))
+                s.round < rounds ->
+                    if (restSec > 0) s.copy(phase = Phase.REST, secondsLeft = restSec)
+                    else s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeft = workSec)
+                s.set < sets ->
+                    if (setRestSec > 0) s.copy(phase = Phase.SET_REST, secondsLeft = setRestSec)
+                    else s.copy(phase = Phase.WORK, set = s.set + 1, round = 1, secondsLeft = workSec)
                 else -> s.copy(phase = Phase.DONE, secondsLeft = 0, running = false)
             }
-            Phase.REST -> s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeft = config.workSec)
-            Phase.SET_REST -> s.copy(phase = Phase.WORK, set = s.set + 1, round = 1, secondsLeft = config.workSec)
+            Phase.REST -> s.copy(phase = Phase.WORK, round = s.round + 1, secondsLeft = workSec)
+            Phase.SET_REST -> s.copy(phase = Phase.WORK, set = s.set + 1, round = 1, secondsLeft = workSec)
             Phase.DONE -> s
         }
         return if (state.phase == Phase.DONE) listOf(Cue.FINISH) else listOf(Cue.PHASE_CHANGE)

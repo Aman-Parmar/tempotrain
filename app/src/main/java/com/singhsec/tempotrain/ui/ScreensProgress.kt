@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.singhsec.tempotrain.domain.OneRepMax
+import com.singhsec.tempotrain.domain.Stats
 import com.singhsec.tempotrain.domain.Units
 import java.time.LocalDate
 import java.time.ZoneId
@@ -58,32 +59,13 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
 
-    // Weekly volume, last 8 weeks (oldest first)
-    val weekly = (7 downTo 0).map { weeksAgo ->
-        val start = today.minusDays((weeksAgo * 7 + 6).toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
-        val end = today.minusDays((weeksAgo * 7).toLong()).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        setLogs.filter { !it.warmup && it.completedAt in start until end }
-            .sumOf { it.weightKg * it.reps }.toFloat()
-    }
-    // Heatmap last 84 days
-    val trainingDays = sessions.map {
-        java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate().toEpochDay()
-    }.toSet()
-    val heat = (0 until 84).filter { idx ->
-        val day = today.toEpochDay() - (83 - idx)
-        day in trainingDays
-    }.toSet()
-    // PRs: best e1RM + heaviest set per exercise
-    val work = setLogs.filter { !it.warmup && it.weightKg > 0 }
-    val prs = work.groupBy { it.exerciseName }.map { (name, logs) ->
-        Triple(name, logs.maxOf { it.weightKg }, logs.maxOf { OneRepMax.epley(it.weightKg, it.reps) })
-    }.sortedByDescending { it.third }
+    val weekly = Stats.weeklyVolume(setLogs, today, zone)
+    val heat = Stats.heatmapDays(sessions, today, zone)
+    val work = Stats.workSets(setLogs)
+    val prs = Stats.prBoard(setLogs).map { Triple(it.name, it.heaviestKg, it.estimated1RmKg) }
     var selectedExercise by remember { mutableStateOf<String?>(null) }
     val chartExercise = selectedExercise ?: prs.firstOrNull()?.first
-    val progression = if (chartExercise == null) emptyList() else
-        work.filter { it.exerciseName == chartExercise }
-            .groupBy { it.sessionId }
-            .values.map { logs -> logs.maxOf { OneRepMax.epley(it.weightKg, it.reps) }.toFloat() }
+    val progression = Stats.progression(chartExercise, sessions, setLogs)
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -203,7 +185,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                         androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
                     })
             }
-            val vol = sets.filter { !it.warmup }.sumOf { it.weightKg * it.reps }
+            val vol = Stats.volumeKg(sets)
             Slab(Modifier.fillMaxWidth(),
                 accent = Volt) {
                 Row(Modifier.padding(start = 20.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
@@ -213,13 +195,9 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(java.time.Instant.ofEpochMilli(s.startedAt).atZone(zone).toLocalDate()
                             .format(DateTimeFormatter.ofPattern("EEE d MMM yyyy")) +
-                            " · ${sets.size} sets" + if (vol > 0) " · ${Units.format(vol, unit)}" else "" +
-                            " · ${s.source}",
+                            " · " + Stats.historyMeta(sets.size, vol, unit, s.source),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        val summary = sets.filter { !it.warmup }.groupBy { it.exerciseName }
-                            .entries.joinToString("  ·  ") { (ex, ls) ->
-                                "$ex ${ls.maxOf { it.weightKg }.let { Units.format(it, unit) }}×${ls.maxOf { it.reps }}"
-                            }
+                        val summary = Stats.historySummary(sets, unit)
                         if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall)
                     }
                     IconButton(onClick = { confirmDelete = true }) {
@@ -247,10 +225,7 @@ fun LibraryScreen(
     var newMuscle by remember { mutableStateOf("Chest") }
     var newEquipment by remember { mutableStateOf("Dumbbell") }
     val muscles = listOf("All") + exercises.map { it.muscle }.distinct().sorted()
-    val filtered = exercises.filter {
-        (muscle == "All" || it.muscle == muscle) &&
-            (query.isBlank() || it.name.contains(query, ignoreCase = true))
-    }
+    val filtered = Stats.filterExercises(exercises, query, muscle)
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {

@@ -42,7 +42,7 @@ class TempoWidget : GlanceAppWidget() {
     @Composable
     private fun WidgetContent() {
         val prefs = currentState<Preferences>()
-        val next = prefs[stringPreferencesKey("next_workout")] ?: "Push Day"
+        val next = WidgetText.nextLabel(prefs[stringPreferencesKey("next_workout")])
         val streak = prefs[intPreferencesKey("streak")] ?: 0
         Column(
             GlanceModifier.fillMaxSize().background(Color(0xFF101210)).padding(16.dp)
@@ -53,7 +53,7 @@ class TempoWidget : GlanceAppWidget() {
             Text(next.uppercase(), style = TextStyle(color = ColorProvider(Color(0xFFF2F0E6)), fontSize = 28.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.height(4.dp))
             Text(
-                if (streak > 0) "$streak-DAY STREAK — KEEP IT ALIVE" else "TAP TO START TRAINING",
+                WidgetText.streakLabel(streak),
                 style = TextStyle(color = ColorProvider(Color(0xFFA8ADA3)), fontSize = 14.sp)
             )
         }
@@ -79,4 +79,11 @@ class TempoWidget : GlanceAppWidget() {
 
 class TempoWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = TempoWidget()
+}
+
+object WidgetText {
+    fun nextLabel(raw: String?): String =
+        raw?.trim()?.takeIf { it.isNotEmpty() }?.take(60) ?: "Push Day"
+    fun streakLabel(streak: Int): String =
+        if (streak > 0) "$streak-DAY STREAK — KEEP IT ALIVE" else "TAP TO START TRAINING"
 }

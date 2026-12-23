@@ -29,8 +29,7 @@ object WatchSender {
      */
     suspend fun sendWorkout(context: Context, workout: WatchWorkout): Boolean {
         return try {
-            val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(workout.payloadJson)
-                ?.groupValues?.get(1) ?: "w${workout.startedAt}"
+            val id = sessionId(workout.payloadJson, workout.startedAt)
             val request = PutDataMapRequest.create("/tempotrain/session/$id").apply {
                 dataMap.putString("json", workout.payloadJson)
                 dataMap.putLong("updatedAt", System.currentTimeMillis())
@@ -64,6 +63,13 @@ object WatchSender {
             ).requestUpdateAll()
         } catch (_: Exception) { }
     }
+}
+
+/** Payload id used as the DataItem path segment; anything path-unsafe falls back. */
+internal fun sessionId(payloadJson: String, startedAt: Long): String {
+    val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(payloadJson)?.groupValues?.get(1)
+    return id?.takeIf { it.matches(Regex("[A-Za-z0-9._-]{1,128}")) && it != "." && it != ".." }
+        ?: "w$startedAt"
 }
 
 class WatchWearListenerService : WearableListenerService() {

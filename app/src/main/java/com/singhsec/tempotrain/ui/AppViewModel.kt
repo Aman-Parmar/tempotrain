@@ -15,8 +15,11 @@ import com.singhsec.tempotrain.data.Session
 import com.singhsec.tempotrain.data.SetLog
 import com.singhsec.tempotrain.data.Settings
 import com.singhsec.tempotrain.data.SettingsStore
+import com.singhsec.tempotrain.billing.Entitlement
 import com.singhsec.tempotrain.domain.Overload
 import com.singhsec.tempotrain.domain.OverloadTarget
+import com.singhsec.tempotrain.domain.Planning
+import com.singhsec.tempotrain.domain.Stats
 import com.singhsec.tempotrain.domain.Pr
 import com.singhsec.tempotrain.domain.PrDetection
 import com.singhsec.tempotrain.domain.SetPerformance
@@ -83,7 +86,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message
 
-    val isPro: StateFlow<Boolean> = combine(billingState, settings) { b, s -> b.isPro || s.proCached }
+    val isPro: StateFlow<Boolean> = combine(billingState, settings) { b, s -> Entitlement.effectivePro(b, s.proCached) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
@@ -92,12 +95,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         billing.start()
         viewModelScope.launch {
             combine(billingState, settings) { b, s -> b to s }.collect { (b, s) ->
-                when {
-                    b.isPro && !s.proCached -> settingsStore.update { it.copy(proCached = true) }
-                    // Expiry/refund/account-hold: revoke the cache only after Play
-                    // answered both queries OK (never on a network error).
-                    b.entitlementChecked && !b.isPro && s.proCached ->
-                        settingsStore.update { it.copy(proCached = false) }
+                val nextCached = Entitlement.nextProCached(s.proCached, b)
+                if (nextCached != s.proCached) {
+                    settingsStore.update { it.copy(proCached = nextCached) }
                 }
             }
         }
@@ -135,8 +135,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun updateSettings(transform: (Settings) -> Settings) {
         val before = settings.value
         viewModelScope.launch {
-            settingsStore.update(transform)
-            val after = transform(before)
+            val after = settingsStore.update(transform)
             // Only touch the reminder schedule when it actually changed:
             // rescheduling on every settings edit would keep postponing it.
             if (after.reminders != before.reminders || after.reminderHour != before.reminderHour) {
@@ -152,9 +151,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun showMessage(m: String?) { _message.value = m }
 
     // ---- Free-tier limits (never lock history/export/logging) ----
-    fun canCreateRoutine(): Boolean = isPro.value || routines.value.size < FREE_ROUTINES
+    fun canCreateRoutine(): Boolean = Planning.canCreateRoutine(isPro.value, routines.value.size)
     fun canCreateCustomExercise(): Boolean =
-        isPro.value || exercises.value.count { it.custom } < FREE_CUSTOM_EXERCISES
+        Planning.canCreateCustomExercise(isPro.value, exercises.value.count { it.custom })
 
     fun createRoutine(name: String, dayLabel: String, onDone: (Long) -> Unit = {}) {
         if (!canCreateRoutine()) {
@@ -223,20 +222,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             val items = dao.routineExercisesOnce(routine.id)
-            val lastByExercise = lastPerformanceByExercise()
-            val sets = mutableListOf<PlannedSet>()
-            for (re in items) {
-                val last = lastByExercise[re.exerciseName]
-                val suggestion = if (isPro.value && last != null)
-                    Overload.suggest(last, re.repBottom, re.repTop) else null
-                val weight = suggestion?.weightKg ?: re.targetWeightKg.takeIf { it > 0 }
-                    ?: last?.maxOfOrNull { it.weightKg } ?: 20.0
-                val reps = suggestion?.reps ?: re.repBottom
-                repeat(re.sets) { i ->
-                    sets.add(PlannedSet(re.exerciseName, i + 1, weight, reps,
-                        rpe = re.targetRpe, supersetGroup = re.supersetGroup, restSec = re.restSec))
-                }
-            }
+            val sets = Planning.planRoutine(items, lastPerformanceByExercise(), isPro.value)
             setActive(ActiveSession(routine.name, routine.id, System.currentTimeMillis(), sets))
         }
     }
@@ -249,10 +235,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun addPlannedExercise(exercise: Exercise) {
         val a = _active.value ?: return
-        val last = lastPerformanceByExercise()[exercise.name]
-        val weight = last?.maxOfOrNull { it.weightKg } ?: 20.0
-        val newSets = (1..3).map { PlannedSet(exercise.name, it, weight, 8, restSec = settings.value.defaultRestSec) }
-        setActive(a.copy(sets = a.sets + newSets))
+        val newSets = Planning.addedExerciseSets(
+            exercise, a.sets, lastPerformanceByExercise()[exercise.name],
+            settings.value.defaultRestSec)
+        // Insert after existing sets of this exercise so grouping stays contiguous.
+        val insertAt = a.sets.indexOfLast { it.exerciseName == exercise.name }
+            .let { if (it < 0) a.sets.size else it + 1 }
+        setActive(a.copy(sets = a.sets.toMutableList().apply { addAll(insertAt, newSets) }))
     }
     fun mutateActive(transform: (ActiveSession) -> ActiveSession) {
         _active.value?.let { setActive(transform(it)) }
@@ -263,18 +252,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun finishSession(): Boolean {
         val a = _active.value ?: return false
         val done = a.sets.filter { it.done && !it.warmup }
-        if (done.isEmpty()) { _message.value = "No completed sets to save yet."; return false }
+        if (!Planning.hasSavableSets(a.sets)) { _message.value = "No completed sets to save yet."; return false }
         setActive(null) // synchronously: a double-tap cannot save twice
         viewModelScope.launch {
             val prior = dao.setLogsOnce().filter { !it.warmup }
             val sessionId = dao.insertSession(Session(routineId = a.routineId, name = a.name,
                 startedAt = a.startedAt, endedAt = System.currentTimeMillis(), source = "phone"))
-            dao.insertSetLogs(a.sets.filter { it.done }.map {
-                SetLog(sessionId = sessionId, exerciseName = it.exerciseName, setIndex = it.setIndex,
-                    weightKg = it.weightKg, reps = it.reps, rpe = it.rpe, warmup = it.warmup,
-                    supersetGroup = it.supersetGroup,
-                    completedAt = if (it.completedAt > 0) it.completedAt else System.currentTimeMillis())
-            })
+            dao.insertSetLogs(Planning.finishSetLogs(sessionId, a.sets, System.currentTimeMillis()))
             // PR detection vs prior history, per exercise
             val prs = mutableListOf<Pr>()
             for ((exercise, sets) in done.groupBy { it.exerciseName }) {
@@ -357,11 +341,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }.toSet()
         val streak = Streaks.currentStreak(days, LocalDate.now(zone).toEpochDay())
         val allRoutines = dao.routinesOnce()
-        val lastRoutineId = allSessions.firstOrNull { it.routineId != null }?.routineId
-        val next = if (allRoutines.isEmpty()) "Workout" else {
-            val idx = allRoutines.indexOfFirst { it.id == lastRoutineId }
-            allRoutines[(idx + 1).mod(allRoutines.size)].name
-        }
+        val next = Stats.nextRoutine(allRoutines, allSessions)?.name ?: "Workout"
         settingsStore.update { it.copy(nextWorkoutName = next, streak = streak) }
         TempoWidget.pushState(getApplication(), next, streak)
         val rawItems = allRoutines.flatMap { dao.routineExercisesOnce(it.id) }
@@ -378,7 +358,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        const val FREE_ROUTINES = 4
-        const val FREE_CUSTOM_EXERCISES = 3
+        const val FREE_ROUTINES = Planning.FREE_ROUTINES
+        const val FREE_CUSTOM_EXERCISES = Planning.FREE_CUSTOM_EXERCISES
     }
 }

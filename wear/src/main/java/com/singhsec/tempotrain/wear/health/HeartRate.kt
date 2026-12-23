@@ -23,14 +23,12 @@ object HeartRateMonitor {
         val callback = object : MeasureCallback {
             override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
                 // Sensor lost (watch off wrist etc.): clear rather than show a stale bpm.
-                if (!availability.toString().contains("AVAILABLE") ||
-                    availability.toString().contains("UNAVAILABLE")) trySend(0)
+                if (!isHrAvailable(availability.toString())) trySend(0)
             }
             override fun onDataReceived(data: DataPointContainer) {
                 val points = data.getData(DataType.HEART_RATE_BPM)
-                points.lastOrNull()?.let {
-                    val bpm = it.value.toInt()
-                    if (bpm in 20..250) trySend(bpm)
+                points.lastOrNull()?.let { point ->
+                    sanitizeBpm(point.value)?.let { trySend(it) }
                 }
             }
         }
@@ -43,3 +41,11 @@ object HeartRateMonitor {
         }
     }
 }
+
+/** UNAVAILABLE contains AVAILABLE, so the negative case must win. */
+internal fun isHrAvailable(availability: String): Boolean =
+    availability.contains("AVAILABLE") && !availability.contains("UNAVAILABLE")
+
+/** Plausible live bpm only; sensor garbage/NaN is dropped, never stored. */
+internal fun sanitizeBpm(value: Double): Int? =
+    if (value.isFinite()) value.toInt().takeIf { it in 20..250 } else null

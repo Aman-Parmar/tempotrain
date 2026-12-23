@@ -27,13 +27,23 @@ class NextWorkoutComplicationService : SuspendingComplicationDataSourceService()
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return ShortTextComplicationData.Builder(
-            PlainComplicationText.Builder(nextWorkout.take(12)).build(),
-            PlainComplicationText.Builder(
-                "Next workout $nextWorkout" + if (streak > 0) ", $streak day streak" else ""
-            ).build()
+            PlainComplicationText.Builder(complicationShortText(nextWorkout)).build(),
+            PlainComplicationText.Builder(complicationDescription(nextWorkout, streak)).build()
         )
             .setTitle(PlainComplicationText.Builder("TEMPO").build())
             .setTapAction(tap)
             .build()
     }
 }
+
+/** Short text is capped without splitting a surrogate pair; blank falls back. */
+internal fun complicationShortText(nextWorkout: String): String {
+    val name = nextWorkout.trim().takeIf { it.isNotEmpty() } ?: return "TempoTrain"
+    var end = minOf(name.length, 12)
+    if (end < name.length && name[end - 1].isHighSurrogate()) end--
+    return name.substring(0, end)
+}
+
+internal fun complicationDescription(nextWorkout: String, streak: Int): String =
+    "Next workout ${nextWorkout.trim().takeIf { it.isNotEmpty() } ?: "TempoTrain"}" +
+        if (streak > 0) ", $streak day streak" else ""

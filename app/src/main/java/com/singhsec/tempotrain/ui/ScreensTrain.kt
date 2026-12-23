@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.singhsec.tempotrain.data.Routine
 import com.singhsec.tempotrain.domain.OneRepMax
+import com.singhsec.tempotrain.domain.Planning
+import com.singhsec.tempotrain.domain.Stats
 import com.singhsec.tempotrain.domain.Units
 import com.singhsec.tempotrain.domain.Warmup
 import com.singhsec.tempotrain.domain.WeightUnit
@@ -91,9 +93,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
     val active by vm.active.collectAsState()
     val unit = unitOf(settings.unit)
     val next = routines.firstOrNull { it.name == settings.nextWorkoutName } ?: routines.firstOrNull()
-    val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-    val weekSessions = sessions.count { it.startedAt >= weekAgo }
-    val weekVolume = setLogs.filter { it.completedAt >= weekAgo && !it.warmup }.sumOf { it.weightKg * it.reps }
+    val (weekSessions, weekVolume) = Stats.weekStats(sessions, setLogs, System.currentTimeMillis())
     val todayLabel = LocalDate.now().format(DateTimeFormatter.ofPattern("EEE d MMM"))
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -379,6 +379,19 @@ fun RoutineDetailScreen(
                             { vm.updateRoutineExercise(re.copy(restSec = minOf(600, re.restSec + 15))) })
                     }
                     Spacer(Modifier.height(10.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        NumberStepper("Target", Units.format(re.targetWeightKg, unit),
+                            { vm.updateRoutineExercise(re.copy(
+                                targetWeightKg = Planning.clampWeight(re.targetWeightKg - weightStepKg(unit)))) },
+                            { vm.updateRoutineExercise(re.copy(
+                                targetWeightKg = Planning.clampWeight(re.targetWeightKg + weightStepKg(unit)))) })
+                        NumberStepper("Target RPE", "${re.targetRpe}",
+                            { vm.updateRoutineExercise(re.copy(
+                                targetRpe = maxOf(1.0, re.targetRpe - 0.5))) },
+                            { vm.updateRoutineExercise(re.copy(
+                                targetRpe = minOf(10.0, re.targetRpe + 0.5))) })
+                    }
+                    Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MicroLabel("Superset")
                         Spacer(Modifier.width(12.dp))
@@ -566,15 +579,13 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         tick++
                     },
                     onWeight = { delta ->
-                        set.weightKg = (set.weightKg + delta).coerceIn(0.0, 2000.0); tick++
+                        set.weightKg = Planning.clampWeight(set.weightKg + delta); tick++
                     },
                     onReps = { delta ->
-                        set.reps = (set.reps + delta).coerceIn(0, 1000); tick++
+                        set.reps = Planning.clampReps(set.reps + delta); tick++
                     },
                     onRpe = {
-                        set.rpe = when (set.rpe) {
-                            null -> 7.0; 7.0 -> 8.0; 8.0 -> 9.0; 9.0 -> 10.0; else -> null
-                        }
+                        set.rpe = Planning.cycleRpe(set.rpe)
                         tick++
                     })
             }
@@ -585,7 +596,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         val idx = s.sets.indexOfLast { it.exerciseName == exercise }
                         s.copy(sets = s.sets.toMutableList().apply {
                             add(idx + 1, PlannedSet(exercise,
-                                sets.count { !it.warmup } + 1,
+                                Planning.nextSetIndex(s.sets, exercise),
                                 last?.weightKg ?: 20.0, last?.reps ?: 8,
                                 supersetGroup = last?.supersetGroup ?: "",
                                 restSec = last?.restSec ?: 90))
