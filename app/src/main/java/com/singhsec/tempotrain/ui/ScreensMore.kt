@@ -294,7 +294,6 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-@Composable
 private fun TrialTimeline() {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         for ((step, label) in listOf(
