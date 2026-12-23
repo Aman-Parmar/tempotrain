@@ -363,7 +363,8 @@ fun CountdownRing(text: String, label: String, color: Color, fraction: Float,
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MicroLabel(label, color)
-            Text(text, fontSize = 84.sp, lineHeight = 88.sp, fontWeight = FontWeight.Black,
+            Text(text, fontSize = (ringSize.value * 0.30f).sp,
+                lineHeight = (ringSize.value * 0.32f).sp, fontWeight = FontWeight.Black,
                 letterSpacing = (-2).sp, color = textColor, maxLines = 1)
         }
     }

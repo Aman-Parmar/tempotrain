@@ -153,7 +153,7 @@ fun ShotSession() = Frame {
         fill = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(vertical = 12.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 124.dp)
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 150.dp)
             Spacer(Modifier.height(8.dp))
             MicroLabel("Next · Barbell Bench Press")
             Spacer(Modifier.height(14.dp))
@@ -369,11 +369,10 @@ fun ShotProgress() = Frame {
                 42, 45, 47, 50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 75, 78, 80, 83))
         }
     }
-    SectionTitle("Weekly volume")
     Slab(Modifier.fillMaxWidth(), accent = Volt) {
-        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)) {
-            BarChart(listOf(9200f, 10400f, 9800f, 12100f, 13200f, 11800f, 14900f, 16200f),
-                listOf("8w", "7w", "6w", "5w", "4w", "3w", "2w", "Now"))
+        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+            Readout("Volume", "16.2k", "kg this week", Modifier.weight(1f), valueSize = 40)
+            Readout("Trend", "+9%", "4-week avg", Modifier.weight(1f), valueSize = 40)
         }
     }
 }
@@ -404,8 +403,8 @@ fun ShotTools() = Frame {
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("85 KG × 8 REPS", style = MaterialTheme.typography.titleMedium)
             Row(Modifier.fillMaxWidth()) {
-                Readout("Epley est.", "107.5", "kg", Modifier.weight(1f), valueSize = 44)
-                Readout("Brzycki est.", "105.5", "kg", Modifier.weight(1f), valueSize = 44)
+                Readout("Epley est.", "107.5", "kg", Modifier.weight(1f), valueSize = 36)
+                Readout("Brzycki est.", "105.5", "kg", Modifier.weight(1f), valueSize = 36)
             }
             Text("Estimates from standard formulas — not a tested max.",
                 style = MaterialTheme.typography.bodySmall,
