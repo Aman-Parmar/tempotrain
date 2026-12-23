@@ -45,9 +45,11 @@ class EngineTest {
         val plan = Plates.plan(100.0, 20.0)
         assertEquals(listOf(25.0, 15.0), plan.perSide)
         assertEquals(100.0, plan.achievedKg, 1e-9)
-        val odd = Plates.plan(101.0, 20.0)
+        // 101 kg loads exactly with a 0.5 plate per side
+        assertEquals(101.0, Plates.plan(101.0, 20.0).achievedKg, 1e-9)
+        val odd = Plates.plan(100.4, 20.0)
         assertEquals(100.0, odd.achievedKg, 1e-9)
-        assertEquals(1.0, odd.remainderKg, 1e-9)
+        assertEquals(0.4, odd.remainderKg, 1e-9)
         assertTrue(Plates.plan(20.0, 20.0).perSide.isEmpty())
     }
 
