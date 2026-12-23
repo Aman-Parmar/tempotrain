@@ -148,12 +148,11 @@ fun ShotSession() = Frame {
         }
     }
     SetSegments(5, 16, Modifier.fillMaxWidth())
-    MicroLabel("5 of 16 sets done")
     Slab(Modifier.fillMaxWidth(), accent = RestAmber,
         fill = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(vertical = 12.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 150.dp)
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 128.dp)
             Spacer(Modifier.height(8.dp))
             MicroLabel("Next · Barbell Bench Press")
             Spacer(Modifier.height(14.dp))
@@ -169,7 +168,7 @@ fun ShotSession() = Frame {
         Box(Modifier.width(5.dp).height(44.dp).background(Volt))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("BARBELL BENCH PRESS", fontSize = 24.sp, lineHeight = 26.sp,
+            Text("BARBELL BENCH PRESS", fontSize = 20.sp, lineHeight = 22.sp,
                 fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp)
             Text("EST. 1RM TODAY 107.5 KG (ESTIMATE)",
                 style = MaterialTheme.typography.labelSmall,
@@ -370,9 +369,13 @@ fun ShotProgress() = Frame {
         }
     }
     Slab(Modifier.fillMaxWidth(), accent = Volt) {
-        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
-            Readout("Volume", "16.2k", "kg this week", Modifier.weight(1f), valueSize = 40)
-            Readout("Trend", "+9%", "4-week avg", Modifier.weight(1f), valueSize = 40)
+        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                MicroLabel("Volume this week", Volt)
+                Text("16.2k kg", fontSize = 34.sp, fontWeight = FontWeight.Black)
+            }
+            Text("+9%", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Volt)
         }
     }
 }
@@ -409,18 +412,6 @@ fun ShotTools() = Frame {
             Text("Estimates from standard formulas — not a tested max.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            for ((pct, w) in listOf(90 to "97.5 kg", 80 to "85 kg", 70 to "75 kg")) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
-                    Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        Box(Modifier.fillMaxWidth(pct / 100f).height(10.dp)
-                            .background(if (pct >= 85) Volt else Volt.copy(alpha = 0.45f)))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(w, fontWeight = FontWeight.Bold)
-                }
-            }
         }
     }
 }
