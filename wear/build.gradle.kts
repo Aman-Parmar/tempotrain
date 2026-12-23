@@ -48,6 +48,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.play.wearable)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.guava)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)

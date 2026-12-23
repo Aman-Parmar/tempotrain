@@ -1,34 +1,520 @@
 package com.singhsec.tempotrain.wear
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.Button
+import androidx.wear.compose.material.Chip
+import androidx.wear.compose.material.ChipDefaults
+import androidx.wear.compose.material.Colors
 import androidx.wear.compose.material.MaterialTheme
+import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
+import androidx.wear.compose.material.ToggleChip
+import com.singhsec.tempotrain.wear.data.WatchPrefs
+import com.singhsec.tempotrain.wear.data.WatchRoutine
+import com.singhsec.tempotrain.wear.data.WatchSync
+import com.singhsec.tempotrain.wear.domain.IntervalConfig
+import com.singhsec.tempotrain.wear.domain.IntervalEngine
+import com.singhsec.tempotrain.wear.domain.Phase
+import com.singhsec.tempotrain.wear.domain.formatClock
+import com.singhsec.tempotrain.wear.health.HeartRateMonitor
+import com.singhsec.tempotrain.wear.sync.WatchSender
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val Volt = Color(0xFFB6F09C)
+private val Amber = Color(0xFFFFC857)
+private val Ink = Color(0xFF0B0F0C)
+
+private sealed interface Screen {
+    data object Home : Screen
+    data object Routines : Screen
+    data class Workout(val routine: WatchRoutine) : Screen
+    data object Intervals : Screen
+    data class IntervalPlayer(val config: IntervalConfig) : Screen
+    data object Settings : Screen
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent { WearApp() }
     }
 }
 
+fun buzz(context: Context, pattern: LongArray) {
+    try {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
+            (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION") context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        vibrator?.vibrate(VibrationEffect.createWaveform(pattern, -1))
+    } catch (_: Exception) { }
+}
+
 @Composable
 fun WearApp() {
-    MaterialTheme {
+    val context = LocalContext.current
+    var sync by remember { mutableStateOf(WatchPrefs.load(context)) }
+    var screen by remember { mutableStateOf<Screen>(Screen.Home) }
+    var hrEnabled by remember { mutableStateOf(WatchPrefs.heartRateEnabled(context)) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        sync = WatchPrefs.load(context)
+        scope.launch { WatchSender.retryUnsynced(context) }
+    }
+    MaterialTheme(colors = Colors(primary = Volt, secondary = Amber, background = Ink, surface = Color(0xFF151B16))) {
         Scaffold(timeText = { TimeText() }) {
-            Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
-                Text("TempoTrain")
+            Box(Modifier.fillMaxSize().background(Ink)) {
+                when (val s = screen) {
+                    is Screen.Home -> HomeScreen(sync,
+                        onRoutines = { screen = Screen.Routines },
+                        onIntervals = { screen = Screen.Intervals },
+                        onSettings = { screen = Screen.Settings },
+                        onQuickStart = {
+                            val next = sync.routines.firstOrNull { it.name == sync.nextWorkout }
+                                ?: sync.routines.firstOrNull()
+                            if (next != null) screen = Screen.Workout(next)
+                        })
+                    is Screen.Routines -> RoutineListScreen(sync,
+                        onPick = { screen = Screen.Workout(it) },
+                        onBack = { screen = Screen.Home })
+                    is Screen.Workout -> WorkoutScreen(s.routine, sync.isPro, hrEnabled) {
+                        screen = Screen.Home; sync = WatchPrefs.load(context)
+                    }
+                    is Screen.Intervals -> IntervalListScreen(
+                        onPick = { screen = Screen.IntervalPlayer(it) },
+                        onBack = { screen = Screen.Home })
+                    is Screen.IntervalPlayer -> IntervalPlayerScreen(s.config, hrEnabled) {
+                        screen = Screen.Intervals
+                    }
+                    is Screen.Settings -> SettingsScreen(hrEnabled, onToggleHr = { enabled ->
+                        hrEnabled = enabled; WatchPrefs.setHeartRateEnabled(context, enabled)
+                    }, onBack = { screen = Screen.Home })
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    sync: WatchSync, onRoutines: () -> Unit, onIntervals: () -> Unit,
+    onSettings: () -> Unit, onQuickStart: () -> Unit
+) {
+    val listState = rememberScalingLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 28.dp)) {
+                    Text("TEMPO TRAIN", color = Volt, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Next: ${sync.nextWorkout}", fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center)
+                    Text(
+                        if (sync.streak > 0) "${sync.streak}-day streak" else "Ready to train",
+                        color = Color(0xFFC9D4C5), fontSize = 13.sp)
+                    if (!sync.fromPhone) Text("Starter routines — syncs with phone when paired",
+                        color = Color(0xFF8A978A), fontSize = 11.sp, textAlign = TextAlign.Center)
+                }
+            }
+            item { Chip(onClick = onQuickStart, label = { Text("▶ Start ${sync.nextWorkout}") },
+                colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth(0.9f)) }
+            item { Chip(onClick = onRoutines, label = { Text("Routines") },
+                modifier = Modifier.fillMaxWidth(0.9f)) }
+            item { Chip(onClick = onIntervals, label = { Text("Intervals") },
+                secondaryLabel = { Text("Tabata · EMOM · AMRAP") }, modifier = Modifier.fillMaxWidth(0.9f)) }
+            item { Chip(onClick = onSettings, label = { Text("Settings") },
+                modifier = Modifier.fillMaxWidth(0.9f)) }
+        }
+        PositionIndicator(scalingLazyListState = listState)
+    }
+}
+
+@Composable
+private fun RoutineListScreen(sync: WatchSync, onPick: (WatchRoutine) -> Unit, onBack: () -> Unit) {
+    val listState = rememberScalingLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            item { Text("Routines", fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 28.dp)) }
+            items(sync.routines) { r ->
+                Chip(onClick = { onPick(r) }, label = { Text(r.name) },
+                    secondaryLabel = { Text("${r.items.size} exercises" +
+                        if (r.dayLabel.isNotBlank()) " · ${r.dayLabel}" else "") },
+                    modifier = Modifier.fillMaxWidth(0.9f))
+            }
+            item { Chip(onClick = onBack, label = { Text("← Back") }, modifier = Modifier.fillMaxWidth(0.9f)) }
+        }
+        PositionIndicator(scalingLazyListState = listState)
+    }
+}
+
+private data class LoggedSet(val exercise: String, val set: Int, val weightKg: Double, val reps: Int)
+
+@Composable
+private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Boolean, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var exerciseIdx by remember { mutableIntStateOf(0) }
+    var setIdx by remember { mutableIntStateOf(1) }
+    var weight by remember { mutableStateOf(routine.items.firstOrNull()?.weightKg ?: 20.0) }
+    var reps by remember { mutableIntStateOf(routine.items.firstOrNull()?.repBottom ?: 8) }
+    var restLeft by remember { mutableIntStateOf(0) }
+    var finished by remember { mutableStateOf(false) }
+    val logged = remember { mutableStateListOf<LoggedSet>() }
+    val startedAt = remember { System.currentTimeMillis() }
+    val heartRate = rememberHeartRate(hrEnabled)
+
+    LaunchedEffect(restLeft) {
+        if (restLeft > 0) {
+            delay(1000)
+            if (restLeft == 1) buzz(context, longArrayOf(0, 250, 100, 250))
+            else if (restLeft <= 4) buzz(context, longArrayOf(0, 60))
+            restLeft -= 1
+        }
+    }
+
+    if (finished) {
+        Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            Text("✓ Done", color = Volt, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
+            Text("${routine.name} · ${logged.size} sets", textAlign = TextAlign.Center)
+            Text("Saved on watch; syncs to phone automatically.", fontSize = 12.sp,
+                color = Color(0xFFC9D4C5), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Chip(onClick = onDone, label = { Text("Home") })
+        }
+        return
+    }
+
+    val plan = routine.items.getOrNull(exerciseIdx)
+    if (plan == null) { finished = true; return }
+
+    if (restLeft > 0) {
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            Text("REST", color = Amber, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(formatClock(restLeft), color = Amber, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Next: ${plan.exercise} set $setIdx", fontSize = 13.sp, textAlign = TextAlign.Center)
+            if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(onClick = { restLeft = maxOf(0, restLeft - 15) }, label = { Text("-15s") })
+                Chip(onClick = { restLeft += 15 }, label = { Text("+15s") })
+                Chip(onClick = { restLeft = 0 }, label = { Text("Skip") },
+                    colors = ChipDefaults.primaryChipColors())
+            }
+        }
+        return
+    }
+
+    val listState = rememberScalingLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(top = 26.dp)) {
+                    Text("${exerciseIdx + 1}/${routine.items.size} · Set $setIdx/${plan.sets}" +
+                        if (plan.superset.isNotBlank()) " · Superset ${plan.superset}" else "",
+                        fontSize = 12.sp, color = Color(0xFFC9D4C5))
+                    Text(plan.exercise, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text("Target ${plan.repBottom}–${plan.repTop} reps" +
+                        if (isPro && plan.weightKg > 0) " · Pro target ${trimNum(plan.weightKg)} kg" else "",
+                        fontSize = 12.sp, color = Volt)
+                    if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 13.sp)
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { weight = maxOf(0.0, weight - 2.5) },
+                        modifier = Modifier.size(44.dp)) { Text("−") }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(trimNum(weight), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("kg", fontSize = 11.sp, color = Color(0xFFC9D4C5))
+                    }
+                    Button(onClick = { weight += 2.5 }, modifier = Modifier.size(44.dp)) { Text("+") }
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { reps = maxOf(0, reps - 1) },
+                        modifier = Modifier.size(44.dp)) { Text("−") }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$reps", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("reps", fontSize = 11.sp, color = Color(0xFFC9D4C5))
+                    }
+                    Button(onClick = { reps += 1 }, modifier = Modifier.size(44.dp)) { Text("+") }
+                }
+            }
+            item {
+                Chip(onClick = {
+                    logged.add(LoggedSet(plan.exercise, setIdx, weight, reps))
+                    buzz(context, longArrayOf(0, 90))
+                    val lastSet = setIdx >= plan.sets
+                    val lastExercise = exerciseIdx >= routine.items.lastIndex
+                    when {
+                        lastSet && lastExercise -> {
+                            val payload = buildPayload(routine.name, startedAt, logged)
+                            scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
+                            buzz(context, longArrayOf(0, 250, 100, 250, 100, 400))
+                            finished = true
+                        }
+                        lastSet -> {
+                            exerciseIdx += 1; setIdx = 1
+                            val next = routine.items[exerciseIdx]
+                            weight = next.weightKg; reps = next.repBottom
+                            restLeft = plan.restSec
+                        }
+                        else -> { setIdx += 1; restLeft = plan.restSec }
+                    }
+                }, label = { Text("✓ Log set") }, colors = ChipDefaults.primaryChipColors(),
+                    modifier = Modifier.fillMaxWidth(0.9f))
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip(onClick = {
+                        if (exerciseIdx < routine.items.lastIndex) {
+                            exerciseIdx += 1; setIdx = 1
+                            val next = routine.items[exerciseIdx]
+                            weight = next.weightKg; reps = next.repBottom
+                        }
+                    }, label = { Text("Skip exercise") })
+                    Chip(onClick = {
+                        if (logged.isNotEmpty()) {
+                            val payload = buildPayload(routine.name, startedAt, logged)
+                            scope.launch { WatchSender.saveAndSend(context, routine.name, startedAt, payload) }
+                        }
+                        finished = true
+                    }, label = { Text("Finish") })
+                }
+            }
+        }
+        PositionIndicator(scalingLazyListState = listState)
+    }
+}
+
+private fun trimNum(v: Double): String =
+    if (v == v.toInt().toDouble()) v.toInt().toString() else String.format("%.1f", v)
+
+private fun buildPayload(name: String, startedAt: Long, sets: List<LoggedSet>): String {
+    fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+    val items = sets.joinToString(",") {
+        "{\"exercise\":${q(it.exercise)},\"set\":${it.set},\"weightKg\":${it.weightKg},\"reps\":${it.reps}," +
+            "\"completedAt\":${System.currentTimeMillis()}}"
+    }
+    return "{\"name\":${q(name)},\"startedAt\":$startedAt,\"endedAt\":${System.currentTimeMillis()},\"sets\":[$items]}"
+}
+
+@Composable
+private fun rememberHeartRate(enabled: Boolean): Int? {
+    val context = LocalContext.current
+    var bpm by remember { mutableStateOf<Int?>(null) }
+    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.BODY_SENSORS) ==
+        PackageManager.PERMISSION_GRANTED
+    LaunchedEffect(enabled, granted) {
+        if (enabled && granted) {
+            HeartRateMonitor.flow(context).collect { bpm = it }
+        } else bpm = null
+    }
+    return bpm
+}
+
+private val intervalPresets = listOf(
+    IntervalConfig("Tabata Classic", 20, 10, 8),
+    IntervalConfig("Tabata ×2 Sets", 20, 10, 8, sets = 2, setRestSec = 60),
+    IntervalConfig("EMOM 10", 40, 20, 10),
+    IntervalConfig("EMOM 20", 45, 15, 20),
+    IntervalConfig("AMRAP 12", 720, 0, 1, amrap = true),
+    IntervalConfig("HIIT 40/20", 40, 20, 10),
+    IntervalConfig("Sprint 30/30", 30, 30, 10)
+)
+
+@Composable
+private fun IntervalListScreen(onPick: (IntervalConfig) -> Unit, onBack: () -> Unit) {
+    val listState = rememberScalingLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            item { Text("Intervals", fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 28.dp)) }
+            items(intervalPresets) { c ->
+                Chip(onClick = { onPick(c) }, label = { Text(c.name) },
+                    secondaryLabel = {
+                        Text(if (c.amrap) formatClock(c.workSec)
+                            else "${formatClock(c.workSec)}/${formatClock(c.restSec)} × ${c.rounds}")
+                    }, modifier = Modifier.fillMaxWidth(0.9f))
+            }
+            item { Chip(onClick = onBack, label = { Text("← Back") }, modifier = Modifier.fillMaxWidth(0.9f)) }
+        }
+        PositionIndicator(scalingLazyListState = listState)
+    }
+}
+
+@Composable
+private fun IntervalPlayerScreen(config: IntervalConfig, hrEnabled: Boolean, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val engine = remember { IntervalEngine(config) }
+    var state by remember { mutableStateOf(engine.state) }
+    var logged by remember { mutableStateOf(false) }
+    val startedAt = remember { System.currentTimeMillis() }
+    val heartRate = rememberHeartRate(hrEnabled)
+
+    LaunchedEffect(state.running) {
+        while (state.running) {
+            delay(1000)
+            val cues = engine.tick()
+            state = engine.state
+            for (cue in cues) when (cue) {
+                IntervalEngine.Cue.PHASE_CHANGE -> buzz(context, longArrayOf(0, 180, 80, 180))
+                IntervalEngine.Cue.COUNTDOWN_BEEP -> buzz(context, longArrayOf(0, 60))
+                IntervalEngine.Cue.FINISH -> buzz(context, longArrayOf(0, 300, 100, 300, 100, 500))
+            }
+            if (state.phase == Phase.DONE && !logged) {
+                logged = true
+                val q = "\""
+                val payload = "{\"name\":$q${config.name}$q,\"startedAt\":$startedAt," +
+                    "\"endedAt\":${System.currentTimeMillis()},\"sets\":[{\"exercise\":$q${config.name}$q," +
+                    "\"set\":1,\"weightKg\":0,\"reps\":${if (config.amrap) state.amrapRounds else config.rounds}," +
+                    "\"completedAt\":${System.currentTimeMillis()}}]}"
+                scope.launch { WatchSender.saveAndSend(context, config.name, startedAt, payload) }
+            }
+        }
+    }
+
+    val (label, color) = when (state.phase) {
+        Phase.READY -> "GET READY" to Amber
+        Phase.WORK -> (if (config.amrap) "AMRAP" else "WORK") to Volt
+        Phase.REST -> "REST" to Amber
+        Phase.SET_REST -> "SET REST" to Amber
+        Phase.DONE -> "DONE" to Volt
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Text(config.name, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = color, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+        Text(if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeft),
+            color = color, fontSize = 64.sp, fontWeight = FontWeight.ExtraBold)
+        Text(
+            if (config.amrap) "Rounds: ${state.amrapRounds}"
+            else "Round ${state.round}/${config.rounds}" +
+                if (config.sets > 1) " · Set ${state.set}/${config.sets}" else "",
+            fontSize = 13.sp, color = Color(0xFFC9D4C5))
+        if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
+        Spacer(Modifier.height(10.dp))
+        if (config.amrap && state.phase == Phase.WORK) {
+            Chip(onClick = { engine.addAmrapRound(); state = engine.state },
+                label = { Text("+ Round") }, colors = ChipDefaults.primaryChipColors())
+            Spacer(Modifier.height(8.dp))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.phase != Phase.DONE) {
+                Chip(onClick = {
+                    if (state.running) engine.pause() else engine.start()
+                    state = engine.state
+                }, label = { Text(if (state.running) "Pause" else "Start") },
+                    colors = ChipDefaults.primaryChipColors())
+                Chip(onClick = { engine.skip(); state = engine.state }, label = { Text("Skip") })
+            } else {
+                Chip(onClick = onDone, label = { Text("Done") },
+                    colors = ChipDefaults.primaryChipColors())
+            }
+            Chip(onClick = onDone, label = { Text("Close") })
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(hrEnabled: Boolean, onToggleHr: (Boolean) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var permissionGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.BODY_SENSORS) ==
+            PackageManager.PERMISSION_GRANTED)
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        permissionGranted = granted
+        onToggleHr(granted)
+    }
+    val listState = rememberScalingLazyListState()
+    Box(Modifier.fillMaxSize()) {
+        ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            item { Text("Settings", fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 28.dp)) }
+            item {
+                ToggleChip(
+                    checked = hrEnabled && permissionGranted,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !permissionGranted) launcher.launch(Manifest.permission.BODY_SENSORS)
+                        else onToggleHr(enabled)
+                    },
+                    label = { Text("Heart rate") },
+                    secondaryLabel = { Text("Live bpm in workouts, on-watch only") },
+                    modifier = Modifier.fillMaxWidth(0.92f)
+                )
+            }
+            item {
+                Text("Heart rate is optional, shown live on your watch and stored only in your " +
+                    "on-device workout record. It is never uploaded — TempoTrain has no server.",
+                    fontSize = 11.sp, color = Color(0xFFC9D4C5), textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 18.dp))
+            }
+            item {
+                Text("General fitness tracking only — not medical advice.",
+                    fontSize = 11.sp, color = Color(0xFF8A978A), textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 18.dp))
+            }
+            item { Chip(onClick = onBack, label = { Text("← Back") }, modifier = Modifier.fillMaxWidth(0.9f)) }
+        }
+        PositionIndicator(scalingLazyListState = listState)
     }
 }

@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.billing.ktx)
     implementation(libs.play.wearable)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.roborazzi)
