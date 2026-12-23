@@ -368,16 +368,6 @@ fun ShotProgress() = Frame {
                 42, 45, 47, 50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74, 75, 78, 80, 83))
         }
     }
-    Slab(Modifier.fillMaxWidth(), accent = Volt) {
-        Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                MicroLabel("Volume this week", Volt)
-                Text("16.2k kg", fontSize = 34.sp, fontWeight = FontWeight.Black)
-            }
-            Text("+9%", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Volt)
-        }
-    }
 }
 
 @Composable
@@ -389,10 +379,10 @@ fun ShotTools() = Frame {
         Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-                Modifier.fillMaxWidth().height(60.dp), plateColor = Volt)
+                Modifier.fillMaxWidth().height(44.dp), plateColor = Volt)
             Row(Modifier.fillMaxWidth()) {
-                Readout("Target", "140", "kg", Modifier.weight(1f))
-                Readout("Bar", "20", "kg", Modifier.weight(1f))
+                Readout("Target", "140", "kg", Modifier.weight(1f), valueSize = 30)
+                Readout("Bar", "20", "kg", Modifier.weight(1f), valueSize = 30)
             }
             MicroLabel("Per side", MaterialTheme.colorScheme.primary)
             Text("25 + 25 + 10 kg", fontSize = 28.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
