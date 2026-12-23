@@ -48,7 +48,8 @@ internal object ActiveWorkoutStore {
     }
 
     internal fun parse(json: String, nowMs: Long = System.currentTimeMillis()): WatchActiveWorkout? {
-        val root = MiniJson.parse(json) as? Map<*, *> ?: return null
+        val root = try { MiniJson.parse(json) } catch (_: Exception) { return null }
+            as? Map<*, *> ?: return null
         val startedAt = (root["startedAt"] as? Number)?.toLong() ?: return null
         // Stale (days old) or future-dated state is not a workout in progress.
         val ageMs = nowMs - startedAt
