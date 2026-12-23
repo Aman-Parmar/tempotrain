@@ -87,7 +87,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            TempoHeader("History is always yours")
+            TempoHeader("Always yours")
             Spacer(Modifier.height(8.dp))
             Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
             Text("Free to view and export, Pro or not. No account, no server.",

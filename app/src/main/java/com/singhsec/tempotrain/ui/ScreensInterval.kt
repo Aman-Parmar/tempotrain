@@ -80,7 +80,7 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            TempoHeader("Free · offline · on watch", Pulse)
+            TempoHeader("Free · offline", Pulse)
             Spacer(Modifier.height(8.dp))
             Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
             Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",

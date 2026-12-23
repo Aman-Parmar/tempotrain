@@ -266,7 +266,7 @@ fun ShotRoutineDetail() = Frame {
 
 @Composable
 fun ShotIntervals() = Frame {
-    TempoHeader("Free · offline · on watch", Pulse)
+    TempoHeader("Free · offline", Pulse)
     Text("INTERVALS", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.secondary)
     Text("Tabata, EMOM, AMRAP and custom timers. Giant countdown, phase colors, audio + haptic cues.",
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -348,7 +348,7 @@ fun ShotIntervalPlayer() {
 
 @Composable
 fun ShotProgress() = Frame {
-    TempoHeader("History is always yours")
+    TempoHeader("Always yours")
     Text("PROGRESS", style = MaterialTheme.typography.displayMedium)
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Readout("Streak", "6", "days", Modifier.weight(1f))

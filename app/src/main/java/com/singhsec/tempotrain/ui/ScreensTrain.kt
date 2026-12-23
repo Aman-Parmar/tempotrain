@@ -75,6 +75,7 @@ fun TempoHeader(right: String, accent: Color = Volt) {
         Spacer(Modifier.width(10.dp))
         Text("TEMPOTRAIN", fontSize = 15.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
         Spacer(Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
         MicroLabel(right)
     }
 }

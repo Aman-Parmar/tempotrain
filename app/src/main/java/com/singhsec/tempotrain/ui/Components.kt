@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -93,7 +94,7 @@ fun Slab(modifier: Modifier = Modifier, fill: Color = MaterialTheme.colorScheme.
     var m = modifier.clip(SlabShape).background(fill)
         .border(1.dp, MaterialTheme.colorScheme.outline, SlabShape)
     if (onClick != null) m = m.clickable(role = Role.Button) { onClick() }
-    Row(m) {
+    Row(m.height(IntrinsicSize.Min)) {
         if (accent != null) Box(Modifier.width(5.dp).fillMaxHeight().background(accent))
         Box(Modifier.weight(1f)) { content() }
     }

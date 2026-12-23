@@ -48,7 +48,7 @@ private fun WatchFrame(content: @Composable () -> Unit) {
         letterSpacing = 2.sp)
     Text("NEXT", color = Color(0xFFA8B5A4), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
         letterSpacing = 2.sp)
-    Text("PUSH DAY", fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.Black,
+    Text("PUSH DAY", fontSize = 27.sp, lineHeight = 29.sp, fontWeight = FontWeight.Black,
         textAlign = TextAlign.Center)
     Text("6-DAY STREAK", color = Volt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.sp)
@@ -65,20 +65,20 @@ private fun WatchFrame(content: @Composable () -> Unit) {
     Text("Target 5–8 · Pro 87.5 kg", fontSize = 12.sp, color = Volt, textAlign = TextAlign.Center)
     Text("♥ 118 bpm", color = Color(0xFFFF5A48), fontSize = 13.sp)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(42.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("87.5", fontSize = 32.sp, fontWeight = FontWeight.Black)
             Text("kg", fontSize = 11.sp, color = Color(0xFFA8B5A4))
         }
-        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(42.dp)) { Text("+") }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("−") }
+        Button(onClick = {}, modifier = Modifier.size(42.dp)) { Text("−") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("6", fontSize = 32.sp, fontWeight = FontWeight.Black)
             Text("reps", fontSize = 11.sp, color = Color(0xFFA8B5A4))
         }
-        Button(onClick = {}, modifier = Modifier.size(46.dp)) { Text("+") }
+        Button(onClick = {}, modifier = Modifier.size(42.dp)) { Text("+") }
     }
     Chip(onClick = {}, label = { Text("✓ Log set") },
         colors = ChipDefaults.primaryChipColors(), modifier = Modifier.fillMaxWidth(0.95f))
