@@ -10,7 +10,10 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "exercises", indices = [Index("name")])
@@ -53,7 +56,8 @@ data class RoutineExercise(
     val sort: Int = 0
 )
 
-@Entity(tableName = "sessions", indices = [Index("startedAt")])
+@Entity(tableName = "sessions",
+    indices = [Index("startedAt"), Index(value = ["externalId"], unique = true)])
 data class Session(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val routineId: Long? = null,
@@ -61,7 +65,9 @@ data class Session(
     val startedAt: Long,
     val endedAt: Long? = null,
     val notes: String = "",
-    val source: String = "phone" // phone | watch | interval
+    val source: String = "phone", // phone | watch | interval
+    /** Watch workout UUID for sync dedupe; null for phone sessions. */
+    val externalId: String? = null
 )
 
 @Entity(
@@ -129,7 +135,11 @@ interface TempoDao {
     @Query("SELECT * FROM sessions WHERE endedAt IS NOT NULL ORDER BY startedAt DESC")
     fun sessions(): Flow<List<Session>>
     @Query("SELECT * FROM sessions ORDER BY startedAt DESC") suspend fun sessionsOnce(): List<Session>
-    @Insert suspend fun insertSession(s: Session): Long
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertSession(s: Session): Long
+    @Query("SELECT COUNT(*) FROM sessions WHERE externalId = :externalId")
+    suspend fun sessionCountByExternalId(externalId: String): Int
+    @Query("SELECT COUNT(*) FROM sessions WHERE startedAt = :startedAt AND name = :name")
+    suspend fun sessionCountByStartAndName(startedAt: Long, name: String): Int
     @Update suspend fun updateSession(s: Session)
     @Query("DELETE FROM sessions WHERE id = :id") suspend fun deleteSession(id: Long)
 
@@ -140,9 +150,41 @@ interface TempoDao {
     @Insert suspend fun insertSetLog(s: SetLog): Long
 
     @Query("SELECT * FROM interval_presets ORDER BY custom ASC, id ASC") fun presets(): Flow<List<IntervalPreset>>
+    @Query("SELECT * FROM interval_presets ORDER BY custom ASC, id ASC") suspend fun presetsOnce(): List<IntervalPreset>
     @Insert suspend fun insertPreset(p: IntervalPreset): Long
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertPresets(list: List<IntervalPreset>)
     @Query("DELETE FROM interval_presets WHERE id = :id AND custom = 1") suspend fun deletePreset(id: Long)
+
+    @Transaction
+    suspend fun importAll(
+        exercises: List<Exercise>,
+        routines: List<Pair<Routine, List<RoutineExercise>>>,
+        sessions: List<Pair<Session, List<SetLog>>>,
+        presets: List<IntervalPreset>
+    ): Triple<Int, Int, Int> {
+        val existingNames = exercisesOnce().map { it.name.lowercase() }.toSet()
+        insertExercises(exercises.filter { it.name.lowercase() !in existingNames })
+        var routineCount = 0
+        for ((routine, items) in routines) {
+            // Skip routines that already exist with the same name+program (re-import).
+            if (routinesOnce().any { it.name == routine.name && it.program == routine.program }) continue
+            val id = insertRoutine(routine.copy(id = 0, sort = routineCount()))
+            insertRoutineExercises(items.map { it.copy(id = 0, routineId = id) })
+            routineCount++
+        }
+        var sessionCount = 0; var skipped = 0
+        for ((session, sets) in sessions) {
+            // Re-importing the same backup must not duplicate history.
+            if (sessionCountByStartAndName(session.startedAt, session.name) > 0) { skipped++; continue }
+            val id = insertSession(session.copy(id = 0))
+            if (id <= 0) { skipped++; continue }
+            insertSetLogs(sets.map { it.copy(id = 0, sessionId = id) })
+            sessionCount++
+        }
+        val existingPresets = presetsOnce().map { it.name.lowercase() }.toSet()
+        insertPresets(presets.filter { it.name.lowercase() !in existingPresets })
+        return Triple(sessionCount, routineCount, skipped)
+    }
 
     @Query("DELETE FROM set_logs") suspend fun deleteAllSetLogs()
     @Query("DELETE FROM sessions") suspend fun deleteAllSessions()
@@ -150,9 +192,17 @@ interface TempoDao {
 
 @Database(
     entities = [Exercise::class, Routine::class, RoutineExercise::class, Session::class, SetLog::class, IntervalPreset::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class TempoDatabase : RoomDatabase() {
     abstract fun dao(): TempoDao
+    companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE sessions ADD COLUMN externalId TEXT")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sessions_externalId ON sessions (externalId)")
+            }
+        }
+    }
 }

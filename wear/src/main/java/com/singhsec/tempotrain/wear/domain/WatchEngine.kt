@@ -22,6 +22,14 @@ class IntervalEngine(val config: IntervalConfig) {
     fun reset() { state = IntervalState(secondsLeft = config.prepareSec) }
     fun addAmrapRound() { if (config.amrap) state = state.copy(amrapRounds = state.amrapRounds + 1) }
     fun skip(): List<Cue> = if (state.phase == Phase.DONE) emptyList() else advance()
+    /** Advance [seconds] ticks at once (wall-clock catch-up). */
+    fun advance(seconds: Int): List<Cue> {
+        if (seconds <= 0) return emptyList()
+        val cues = mutableListOf<Cue>()
+        repeat(seconds) { if (state.phase != Phase.DONE) cues += tick() }
+        return cues.filter { it != Cue.COUNTDOWN_BEEP } +
+            if (cues.lastOrNull() == Cue.COUNTDOWN_BEEP) listOf(Cue.COUNTDOWN_BEEP) else emptyList()
+    }
     fun tick(): List<Cue> {
         if (!state.running || state.phase == Phase.DONE) return emptyList()
         val left = state.secondsLeft - 1

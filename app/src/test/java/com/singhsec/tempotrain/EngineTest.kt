@@ -1,6 +1,8 @@
 package com.singhsec.tempotrain
 
 import com.singhsec.tempotrain.data.Exporter
+import com.singhsec.tempotrain.data.IntervalPreset
+import com.singhsec.tempotrain.data.MiniJson
 import com.singhsec.tempotrain.data.Exercise
 import com.singhsec.tempotrain.data.Routine
 import com.singhsec.tempotrain.data.RoutineExercise
@@ -21,8 +23,12 @@ import com.singhsec.tempotrain.domain.Streaks
 import com.singhsec.tempotrain.domain.Units
 import com.singhsec.tempotrain.domain.Warmup
 import com.singhsec.tempotrain.domain.WeightUnit
+import com.singhsec.tempotrain.ui.ActiveSession
+import com.singhsec.tempotrain.ui.ActiveSessionStore
+import com.singhsec.tempotrain.ui.PlannedSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class EngineTest {
@@ -181,5 +187,84 @@ class EngineTest {
         val csv = Exporter.csv(sessions, sets)
         assertTrue(csv.contains("\"Squat, Barbell\""))
         assertTrue(csv.lines().size >= 2)
+    }
+
+    @Test fun qaEngineEdges() {
+        // Deload must actually drop even when 5% rounds back to the same weight.
+        val light = Overload.suggest(listOf(SetPerformance(20.0, 5, 9.0)), 8, 12)!!
+        assertTrue("deload ${light.weightKg} must be < 20", light.weightKg < 20.0)
+        val tiny = Overload.suggest(listOf(SetPerformance(10.0, 5, 9.0)), 8, 12)!!
+        assertTrue(tiny.weightKg in 0.1..9.99)
+        // Warm-up ramp never exceeds a light work weight.
+        val ramp = Warmup.ramp(15.0, 20.0)
+        assertTrue(ramp.all { it.weightKg <= 15.0 })
+        assertTrue(Warmup.ramp(0.0).isEmpty())
+        // Plate plan below bar weight reports a negative remainder.
+        assertEquals(-5.0, Plates.plan(15.0, 20.0).remainderKg, 1e-9)
+        // Rest timer clamps clock skew.
+        assertEquals(90, RestTimer.remainingSec(10_000, 90, 1_000))
+        // EMOM/AMRAP normalization.
+        val emom = IntervalConfig(IntervalMode.EMOM, workSec = 90, restSec = 20, rounds = 10, sets = 3).normalized()
+        assertEquals(60, emom.workSec); assertEquals(0, emom.restSec); assertEquals(1, emom.sets)
+        val amrap = IntervalConfig(IntervalMode.AMRAP, workSec = 720, restSec = 30, rounds = 5, sets = 2).normalized()
+        assertEquals(1, amrap.rounds); assertEquals(0, amrap.restSec)
+        // Wall-clock catch-up advance equals tick-by-tick.
+        val a = IntervalEngine(IntervalConfig.tabata()); a.start()
+        val b = IntervalEngine(IntervalConfig.tabata()); b.start()
+        repeat(100) { a.tick() }
+        b.advance(100)
+        assertEquals(a.state, b.state)
+        val c = IntervalEngine(IntervalConfig.tabata()); c.start(); c.advance(10_000)
+        assertEquals(Phase.DONE, c.state.phase)
+    }
+
+    @Test fun qaImportHardening() {
+        // Control characters in names/notes produce valid, round-trippable JSON.
+        val exercises = listOf(Exercise(1, "Squat\tTab", "Legs", "Barbell", custom = true, notes = "a\u0001b"))
+        val json = Exporter.json(exercises, emptyList(), emptyList(), emptyList(), emptyList(),
+            listOf(IntervalPreset(name = "My HIIT", mode = "CUSTOM", workSec = 40, restSec = 20,
+                rounds = 8, custom = true),
+                   IntervalPreset(name = "Built-in", mode = "TABATA", workSec = 20, restSec = 10, rounds = 8)))
+        val imported = Exporter.parseJson(json)
+        assertEquals("Squat\tTab", imported.exercises[0].name)
+        assertEquals(1, imported.presets.size) // only custom presets are exported
+        assertEquals("My HIIT", imported.presets[0].name)
+        // Malformed values are clamped, not stored raw.
+        val evil = """{"app":"tempotrain","sessions":[{"name":"X","startedAt":1700000000000,
+            "sets":[{"exercise":"Squat","set":-3,"weightKg":-50,"reps":99999,"rpe":42}]}],
+            "routines":[{"name":"R","items":[{"exercise":"Squat","sets":0,"repBottom":12,"repTop":8,
+            "targetWeightKg":-1,"restSec":-30}]}]}"""
+        val parsed = Exporter.parseJson(evil)
+        val set = parsed.sessions[0].second[0]
+        assertEquals(0.0, set.weightKg, 1e-9); assertEquals(1000, set.reps)
+        assertEquals(null, set.rpe); assertEquals(1, set.setIndex)
+        val item = parsed.routines[0].second[0]
+        assertTrue(item.repTop >= item.repBottom); assertEquals(0.0, item.targetWeightKg, 1e-9)
+        assertTrue(item.restSec >= 0)
+        // Parser rejects trailing garbage, deep nesting, unterminated strings.
+        assertThrows(IllegalArgumentException::class.java) { MiniJson.parse("{} garbage") }
+        assertThrows(IllegalArgumentException::class.java) {
+            MiniJson.parse("[".repeat(200) + "]".repeat(200)) }
+        assertThrows(IllegalArgumentException::class.java) { MiniJson.parse("{\"a\":\"unterminated}") }
+        // CSV formula injection guard.
+        val csv = Exporter.csv(
+            listOf(Session(1, null, "=cmd", 1_700_000_000_000, 1_700_000_100_000)),
+            listOf(SetLog(1, 1, 0, "@SUM(A1)", 1, 100.0, 5, null, false, "", 1_700_000_050_000)))
+        assertTrue(csv.contains("'=cmd")); assertTrue(csv.contains("'@SUM(A1)"))
+    }
+
+    @Test fun activeSessionPersistenceRoundTrip() {
+        val session = ActiveSession("Push \"Day\"", 7L, System.currentTimeMillis(), listOf(
+            PlannedSet("Bench", 1, 85.0, 8, rpe = 8.0, done = true, completedAt = 123L),
+            PlannedSet("Bench", 2, 85.0, 8, supersetGroup = "A", restSec = 120)))
+        val restored = ActiveSessionStore.parse(ActiveSessionStore.serialize(session))!!
+        assertEquals(session.name, restored.name)
+        assertEquals(7L, restored.routineId)
+        assertEquals(2, restored.sets.size)
+        assertTrue(restored.sets[0].done); assertEquals(123L, restored.sets[0].completedAt)
+        assertEquals("A", restored.sets[1].supersetGroup)
+        // Stale sessions (>12h) are not restored.
+        val stale = session.copy(startedAt = System.currentTimeMillis() - 13L * 3600 * 1000)
+        assertEquals(null, ActiveSessionStore.parse(ActiveSessionStore.serialize(stale)))
     }
 }

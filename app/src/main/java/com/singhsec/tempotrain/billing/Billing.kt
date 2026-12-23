@@ -39,6 +39,9 @@ object Products {
 data class BillingState(
     val connected: Boolean = false,
     val isPro: Boolean = false,
+    /** True once BOTH purchase queries completed OK: only then may a cached
+     *  entitlement be revoked (expiry/refund/hold). Query errors never revoke. */
+    val entitlementChecked: Boolean = false,
     val pending: Boolean = false,
     val prices: Map<String, String> = Products.FALLBACK_PRICE,
     val message: String? = null
@@ -50,6 +53,11 @@ class BillingManager(context: Context) {
     private var details: Map<String, ProductDetails> = emptyMap()
     private var proFromSubs = false
     private var proFromLifetime = false
+    private var subsChecked = false
+    private var inappChecked = false
+    private var pendingSubs = false
+    private var pendingInapp = false
+    private var pendingListener = false
 
     private val client: BillingClient = BillingClient.newBuilder(context.applicationContext)
         .setListener { result, purchases ->
@@ -86,10 +94,19 @@ class BillingManager(context: Context) {
         queryProducts(BillingClient.ProductType.INAPP, listOf(Products.LIFETIME))
         client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
-        ) { _, purchases -> handlePurchases(purchases, fromSubs = true) }
+        ) { result, purchases ->
+            // A failed query (offline/Play error) must never revoke Pro.
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                subsChecked = true; handlePurchases(purchases, fromSubs = true)
+            }
+        }
         client.queryPurchasesAsync(
             QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
-        ) { _, purchases -> handlePurchases(purchases, fromSubs = false) }
+        ) { result, purchases ->
+            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                inappChecked = true; handlePurchases(purchases, fromSubs = false)
+            }
+        }
     }
 
     private fun queryProducts(type: String, ids: List<String>) {
@@ -138,14 +155,26 @@ class BillingManager(context: Context) {
             }
         }
         when (fromSubs) {
-            true -> proFromSubs = foundPro
-            false -> proFromLifetime = foundPro
-            null -> { if (foundPro) { proFromSubs = true; proFromLifetime = proFromLifetime } }
+            true -> { proFromSubs = foundPro; pendingSubs = pending }
+            false -> { proFromLifetime = foundPro; pendingInapp = pending }
+            null -> {
+                // Listener callback: grant immediately, attribute by product type.
+                if (purchases.any { p -> p.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                        p.products.any { it in Products.SUBS } }) proFromSubs = true
+                if (purchases.any { p -> p.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                        Products.LIFETIME in p.products }) proFromLifetime = true
+                pendingListener = pending
+            }
         }
-        _state.value = _state.value.copy(isPro = proFromSubs || proFromLifetime, pending = pending)
+        if (proFromSubs || proFromLifetime) pendingListener = false
+        _state.value = _state.value.copy(
+            isPro = proFromSubs || proFromLifetime,
+            entitlementChecked = subsChecked && inappChecked,
+            pending = pendingSubs || pendingInapp || pendingListener)
     }
 
     fun launchPurchase(activity: Activity, productId: String) {
+        if (!client.isReady) start()
         val pd = details[productId]
         if (pd == null) {
             _state.value = _state.value.copy(

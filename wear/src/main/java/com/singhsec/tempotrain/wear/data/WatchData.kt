@@ -47,11 +47,12 @@ object WatchPrefs {
                                 .filterIsInstance<Map<*, *>>().map { i ->
                                     WatchExercisePlan(
                                         exercise = i["exercise"]?.toString() ?: "Exercise",
-                                        sets = (i["sets"] as? Number)?.toInt() ?: 3,
-                                        repBottom = (i["repBottom"] as? Number)?.toInt() ?: 8,
-                                        repTop = (i["repTop"] as? Number)?.toInt() ?: 12,
-                                        weightKg = (i["weightKg"] as? Number)?.toDouble() ?: 20.0,
-                                        restSec = (i["restSec"] as? Number)?.toInt() ?: 90,
+                                        sets = ((i["sets"] as? Number)?.toInt() ?: 3).coerceIn(1, 20),
+                                        repBottom = ((i["repBottom"] as? Number)?.toInt() ?: 8).coerceIn(1, 200),
+                                        repTop = ((i["repTop"] as? Number)?.toInt() ?: 12).coerceIn(1, 200),
+                                        weightKg = ((i["weightKg"] as? Number)?.toDouble() ?: 20.0)
+                                            .takeIf { it.isFinite() }?.coerceIn(0.0, 2000.0) ?: 20.0,
+                                        restSec = ((i["restSec"] as? Number)?.toInt() ?: 90).coerceIn(0, 3600),
                                         superset = i["superset"]?.toString() ?: ""
                                     )
                                 }
@@ -62,7 +63,8 @@ object WatchPrefs {
                     nextWorkout = root["nextWorkout"]?.toString() ?: routines.first().name,
                     streak = (root["streak"] as? Number)?.toInt() ?: 0,
                     isPro = root["isPro"] == true,
-                    fromPhone = true
+                    fromPhone = true,
+                    unit = if (root["unit"]?.toString() == "lb") "lb" else "kg"
                 )
             } catch (_: Exception) { /* fall through to starter */ }
         }
@@ -93,7 +95,8 @@ object WatchPrefs {
 
 data class WatchSync(
     val routines: List<WatchRoutine>, val nextWorkout: String,
-    val streak: Int, val isPro: Boolean, val fromPhone: Boolean
+    val streak: Int, val isPro: Boolean, val fromPhone: Boolean,
+    val unit: String = "kg"
 )
 
 @Entity(tableName = "watch_workouts")
@@ -119,26 +122,35 @@ abstract class WatchDatabase : RoomDatabase() {
         @Volatile private var instance: WatchDatabase? = null
         fun get(context: Context): WatchDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, WatchDatabase::class.java, "tempotrain-watch.db")
-                .fallbackToDestructiveMigration().build().also { instance = it }
+                .build().also { instance = it } // never destructive: unsynced workouts are user data
         }
     }
 }
 
 /** Tiny JSON parser (watch copy; no dependency). */
 object MiniJson {
-    fun parse(text: String): Any? { val p = Parser(text); val v = p.value(); p.ws(); return v }
+    fun parse(text: String): Any? {
+        require(text.length <= 5_000_000) { "too large" }
+        val p = Parser(text); val v = p.value(); p.ws()
+        require(p.i >= text.length) { "trailing data" }
+        return v
+    }
     private class Parser(private val s: String) {
         var i = 0
         fun ws() { while (i < s.length && s[i].isWhitespace()) i++ }
+        private var depth = 0
         fun value(): Any? {
             ws(); if (i >= s.length) return null
-            return when (s[i]) {
-                '{' -> obj(); '[' -> arr(); '"' -> str()
-                't' -> { expect("true"); true }
-                'f' -> { expect("false"); false }
-                'n' -> { expect("null"); null }
-                else -> num()
-            }
+            require(++depth <= 64) { "nested too deeply" }
+            try {
+                return when (s[i]) {
+                    '{' -> obj(); '[' -> arr(); '"' -> str()
+                    't' -> { expect("true"); true }
+                    'f' -> { expect("false"); false }
+                    'n' -> { expect("null"); null }
+                    else -> num()
+                }
+            } finally { depth-- }
         }
         private fun expect(lit: String) { require(s.startsWith(lit, i)); i += lit.length }
         private fun obj(): Map<String, Any?> {
@@ -178,6 +190,7 @@ object MiniJson {
                     i++
                 } else { sb.append(s[i]); i++ }
             }
+            require(i < s.length) { "unterminated string" }
             i++; return sb.toString()
         }
         private fun num(): Double {

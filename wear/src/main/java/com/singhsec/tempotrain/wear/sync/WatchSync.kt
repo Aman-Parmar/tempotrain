@@ -7,6 +7,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.DataMapItem
+import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import com.singhsec.tempotrain.wear.complication.NextWorkoutComplicationService
@@ -21,15 +22,20 @@ import kotlinx.coroutines.tasks.await
 
 /** Watch -> phone session sync + retry of unsynced workouts. */
 object WatchSender {
+    /**
+     * Store-and-forward via a DataItem: Play services queues it while the phone
+     * is unreachable and delivers on reconnect (MessageClient would just fail).
+     * The payload carries a UUID so the phone dedupes redelivery.
+     */
     suspend fun sendWorkout(context: Context, workout: WatchWorkout): Boolean {
         return try {
-            val nodes = Wearable.getNodeClient(context).connectedNodes.await()
-            if (nodes.isEmpty()) return false
-            for (node in nodes) {
-                Wearable.getMessageClient(context)
-                    .sendMessage(node.id, "/tempotrain/session-finished",
-                        workout.payloadJson.toByteArray(Charsets.UTF_8)).await()
-            }
+            val id = Regex("\"id\"\\s*:\\s*\"([^\"]+)\"").find(workout.payloadJson)
+                ?.groupValues?.get(1) ?: "w${workout.startedAt}"
+            val request = PutDataMapRequest.create("/tempotrain/session/$id").apply {
+                dataMap.putString("json", workout.payloadJson)
+                dataMap.putLong("updatedAt", System.currentTimeMillis())
+            }.asPutDataRequest().setUrgent()
+            Wearable.getDataClient(context).putDataItem(request).await()
             true
         } catch (_: Exception) { false }
     }

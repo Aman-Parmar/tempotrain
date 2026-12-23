@@ -19,8 +19,9 @@ Your watch runs the workout.
 
 TempoTrain is strength + interval training built watch-first for Android and
 Wear OS — with no account, no ads, and no server. The app does not even declare
-an internet permission: your routines, history and heart-rate readings stay on
-your devices, and phone ↔ watch sync happens directly over Bluetooth.
+an internet permission: your routines and history stay on your devices,
+heart rate is shown live on the watch and never stored, and phone ↔ watch
+sync happens directly over Bluetooth.
 
 LOG FAST, ON YOUR WRIST
 • Start a routine or interval from your watch, a Tile, or a watch-face complication

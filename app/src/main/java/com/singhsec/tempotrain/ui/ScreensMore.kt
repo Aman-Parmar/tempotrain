@@ -8,6 +8,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -151,7 +153,8 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
     val billing by vm.billingState.collectAsState()
     val isPro by vm.isPro.collectAsState()
     val context = LocalContext.current
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = onBack) { Text("← Back") }
         Text("TempoTrain Pro", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         Text("The watch runs the workout. Pro makes it smarter — and your data stays on your devices either way.",
@@ -230,22 +233,37 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
     val scope = rememberCoroutineScope()
     var confirmDeleteAll by remember { mutableStateOf(false) }
 
-    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) scope.launch {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(vm.exportCsv().toByteArray()) }
-            vm.showMessage("CSV exported.")
+    fun exportTo(uri: Uri?, produce: suspend () -> String, okMessage: String) {
+        if (uri == null) return
+        scope.launch {
+            try {
+                val out = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("could not open that location")
+                out.use { it.write(produce().toByteArray()) }
+                vm.showMessage(okMessage)
+            } catch (e: Exception) {
+                vm.showMessage("Export failed: ${e.message ?: "unknown error"}")
+            }
         }
     }
+    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        exportTo(uri, { vm.exportCsv() }, "CSV exported.")
+    }
     val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch {
-            context.contentResolver.openOutputStream(uri)?.use { it.write(vm.exportJson().toByteArray()) }
-            vm.showMessage("JSON backup exported.")
-        }
+        exportTo(uri, { vm.exportJson() }, "JSON backup exported.")
     }
     val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
-            val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-            if (text != null) vm.importJson(text) else vm.showMessage("Could not read that file.")
+            try {
+                val text = context.contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = input.readBytes()
+                    if (bytes.size > 20_000_000) throw IllegalStateException("file is too large")
+                    String(bytes, Charsets.UTF_8)
+                }
+                if (text != null) vm.importJson(text) else vm.showMessage("Could not read that file.")
+            } catch (e: Exception) {
+                vm.showMessage("Import failed: ${e.message ?: "could not read that file"}")
+            }
         }
     }
     val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

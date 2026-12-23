@@ -46,7 +46,9 @@ class SettingsStore(private val context: Context) {
         val proCached = booleanPreferencesKey("pro_cached")
     }
 
-    val settings: Flow<Settings> = context.dataStore.data.map { p ->
+    val settings: Flow<Settings> = context.dataStore.data.map { p -> fromPrefs(p) }
+
+    private fun fromPrefs(p: androidx.datastore.preferences.core.Preferences): Settings =
         Settings(
             onboarded = p[K.onboarded] ?: false,
             goal = p[K.goal] ?: "Build strength",
@@ -63,11 +65,11 @@ class SettingsStore(private val context: Context) {
             streak = p[K.streak] ?: 0,
             proCached = p[K.proCached] ?: false
         )
-    }
 
-    suspend fun update(transform: (Settings) -> Settings, current: Settings) {
-        val s = transform(current)
+    /** Atomic read-modify-write: concurrent updates cannot clobber each other. */
+    suspend fun update(transform: (Settings) -> Settings) {
         context.dataStore.edit { p ->
+            val s = transform(fromPrefs(p))
             p[K.onboarded] = s.onboarded; p[K.goal] = s.goal; p[K.equipment] = s.equipment
             p[K.experience] = s.experience; p[K.unit] = s.unit; p[K.rest] = s.defaultRestSec
             p[K.sound] = s.soundCues; p[K.haptics] = s.hapticCues; p[K.theme] = s.theme

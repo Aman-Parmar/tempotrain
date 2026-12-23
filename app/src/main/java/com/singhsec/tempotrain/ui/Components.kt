@@ -77,12 +77,12 @@ fun NumberStepper(
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onMinus, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onMinus, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Filled.Remove, contentDescription = "Decrease $label")
             }
             Text(valueText, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { contentDescription = "$label $valueText" })
-            IconButton(onClick = onPlus, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onPlus, modifier = Modifier.size(48.dp)) {
                 Icon(Icons.Filled.Add, contentDescription = "Increase $label")
             }
         }

@@ -6,8 +6,8 @@ transmitted off the user's devices by the app. Phone ↔ watch sync uses the
 Wearable Data Layer between the user's own paired devices.
 
 ## Does your app collect or share any of the required user data types?
-**Yes** (conservative declaration because workout/heart-rate data is recorded
-on-device at the user's direction; if Play's current guidance treats purely
+**Yes** (conservative declaration because workout data is recorded
+on-device at the user's direction and heart rate is read live on-watch; if Play's current guidance treats purely
 on-device, never-transmitted data as "not collected", answering No with the
 same details in the privacy policy is also defensible — pick one and keep the
 privacy policy consistent).
@@ -37,7 +37,7 @@ privacy policy consistent).
 - `WAKE_LOCK` (watch): keep the workout screen/timer responsive during a session.
 - `BODY_SENSORS` (watch, target SDK 35): optional live heart rate during
   workouts via Health Services. Off by default, runtime-requested only when the
-  user turns heart rate on in watch Settings, displayed on-watch and stored
-  only in the on-device workout record, never uploaded. When the Wear target
+  user turns heart rate on in watch Settings, displayed live on-watch only;
+  never stored, synced, or uploaded (ephemeral processing for this type). When the Wear target
   moves to API 36+, migrate to `android.permission.health.READ_HEART_RATE`
 - No `INTERNET`, no location, no contacts, no Health Connect permissions in v1.

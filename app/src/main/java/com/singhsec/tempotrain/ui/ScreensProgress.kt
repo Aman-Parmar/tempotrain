@@ -158,6 +158,21 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
         }
         items(sessions) { s ->
             val sets = setLogs.filter { it.sessionId == s.id }
+            var confirmDelete by remember(s.id) { mutableStateOf(false) }
+            if (confirmDelete) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text("Delete this session?") },
+                    text = { Text("${s.name} and its ${sets.size} logged sets will be deleted. This cannot be undone.") },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(onClick = {
+                            vm.deleteSession(s.id); confirmDelete = false
+                        }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(onClick = { confirmDelete = false }) { Text("Cancel") }
+                    })
+            }
             val vol = sets.filter { !it.warmup }.sumOf { it.weightKg * it.reps }
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -174,7 +189,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             }
                         if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall)
                     }
-                    IconButton(onClick = { vm.deleteSession(s.id) }) {
+                    IconButton(onClick = { confirmDelete = true }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Delete ${s.name} session")
                     }
                 }

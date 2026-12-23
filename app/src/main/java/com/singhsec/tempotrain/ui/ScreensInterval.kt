@@ -49,7 +49,7 @@ fun presetToConfig(p: IntervalPreset): IntervalConfig = IntervalConfig(
     mode = runCatching { IntervalMode.valueOf(p.mode) }.getOrDefault(IntervalMode.CUSTOM),
     workSec = p.workSec, restSec = p.restSec, rounds = p.rounds,
     sets = p.sets, setRestSec = p.setRestSec
-)
+).normalized()
 
 @Composable
 fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) {
@@ -118,16 +118,16 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        NumberStepper("Work", formatClock(work), { work = maxOf(5, work - 5) }, { work += 5 })
-                        NumberStepper("Rest", formatClock(rest), { rest = maxOf(0, rest - 5) }, { rest += 5 })
-                        NumberStepper("Rounds", "$rounds", { rounds = maxOf(1, rounds - 1) }, { rounds += 1 })
+                        NumberStepper("Work", formatClock(work), { work = maxOf(5, work - 5) }, { work = minOf(3600, work + 5) })
+                        NumberStepper("Rest", formatClock(rest), { rest = maxOf(0, rest - 5) }, { rest = minOf(1800, rest + 5) })
+                        NumberStepper("Rounds", "$rounds", { rounds = maxOf(1, rounds - 1) }, { rounds = minOf(100, rounds + 1) })
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         NumberStepper("Sets", "$sets", { sets = maxOf(1, sets - 1) }, { sets = minOf(10, sets + 1) })
                         NumberStepper("Set rest", formatClock(setRest),
-                            { setRest = maxOf(0, setRest - 15) }, { setRest += 15 })
+                            { setRest = maxOf(0, setRest - 15) }, { setRest = minOf(1800, setRest + 15) })
                     }
-                    val config = IntervalConfig(mode, work, rest, rounds, sets, setRest)
+                    val config = IntervalConfig(mode, work, rest, rounds, sets, setRest).normalized()
                     Text("Total ${formatClock(config.totalSec())} including 5s get-ready",
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     OutlinedTextField(customName, { customName = it },
@@ -159,27 +159,46 @@ fun IntervalPlayerScreen(
     val settings by vm.settings.collectAsState()
     KeepScreenOn()
     val context = LocalContext.current
-    val engine = remember { IntervalEngine(config) }
+    val engine = remember { IntervalEngine(config.normalized()) }
     var state by remember { mutableStateOf(engine.state) }
     var startedAt by remember { mutableStateOf(0L) }
     var logged by remember { mutableStateOf(false) }
+    // Wall-clock (monotonic) accounting: delay() loops drift and stall in the
+    // background; elapsed running time is the source of truth, engine catches up.
+    var accumulatedMs by remember { mutableStateOf(0L) }
+    var runningSinceMs by remember { mutableStateOf(0L) }
+
+    fun logIfDone() {
+        if (engine.state.phase == Phase.DONE && !logged) {
+            logged = true
+            vm.logIntervalSession(name, if (startedAt > 0) startedAt else System.currentTimeMillis(),
+                "${config.mode.name} work ${formatClock(config.workSec)} rest ${formatClock(config.restSec)} " +
+                    "rounds ${config.rounds} sets ${config.sets}" +
+                    if (config.mode == IntervalMode.AMRAP) " · ${engine.state.amrapRounds} rounds completed" else "")
+        }
+    }
+    fun playCues(cues: List<IntervalEngine.Cue>) {
+        // After a long background catch-up, only the most important cue matters.
+        when {
+            IntervalEngine.Cue.FINISH in cues ->
+                Cues.finish(context, settings.soundCues, settings.hapticCues)
+            IntervalEngine.Cue.PHASE_CHANGE in cues ->
+                Cues.phaseChange(context, settings.soundCues, settings.hapticCues)
+            IntervalEngine.Cue.COUNTDOWN_BEEP in cues ->
+                Cues.countdown(context, settings.soundCues, settings.hapticCues)
+        }
+    }
 
     LaunchedEffect(state.running) {
         while (state.running) {
-            delay(1000)
-            val cues = engine.tick()
-            state = engine.state
-            for (cue in cues) when (cue) {
-                IntervalEngine.Cue.PHASE_CHANGE -> Cues.phaseChange(context, settings.soundCues, settings.hapticCues)
-                IntervalEngine.Cue.COUNTDOWN_BEEP -> Cues.countdown(context, settings.soundCues, settings.hapticCues)
-                IntervalEngine.Cue.FINISH -> Cues.finish(context, settings.soundCues, settings.hapticCues)
-            }
-            if (state.phase == Phase.DONE && !logged) {
-                logged = true
-                vm.logIntervalSession(name, if (startedAt > 0) startedAt else System.currentTimeMillis(),
-                    "${config.mode.name} work ${formatClock(config.workSec)} rest ${formatClock(config.restSec)} " +
-                        "rounds ${config.rounds} sets ${config.sets}" +
-                        if (config.mode == IntervalMode.AMRAP) " · ${state.amrapRounds} rounds completed" else "")
+            delay(200)
+            val runningMs = accumulatedMs +
+                (android.os.SystemClock.elapsedRealtime() - runningSinceMs)
+            val dueTicks = (runningMs / 1000).toInt() - engine.state.elapsedSec
+            if (dueTicks > 0) {
+                playCues(engine.advance(dueTicks))
+                state = engine.state
+                logIfDone()
             }
         }
     }
@@ -217,8 +236,12 @@ fun IntervalPlayerScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (state.phase != Phase.DONE) {
                 Button(onClick = {
-                    if (state.running) { engine.pause() } else {
+                    if (state.running) {
+                        accumulatedMs += android.os.SystemClock.elapsedRealtime() - runningSinceMs
+                        engine.pause()
+                    } else {
                         if (startedAt == 0L) startedAt = System.currentTimeMillis()
+                        runningSinceMs = android.os.SystemClock.elapsedRealtime()
                         engine.start()
                     }
                     state = engine.state
@@ -227,13 +250,19 @@ fun IntervalPlayerScreen(
                 }
                 OutlinedButton(onClick = {
                     val cues = engine.skip(); state = engine.state
-                    if (IntervalEngine.Cue.FINISH in cues) Cues.finish(context, settings.soundCues, settings.hapticCues)
-                    else Cues.phaseChange(context, settings.soundCues, settings.hapticCues)
+                    // Skipping the final phase finishes the workout: log it too.
+                    accumulatedMs = engine.state.elapsedSec * 1000L
+                    if (state.running) runningSinceMs = android.os.SystemClock.elapsedRealtime()
+                    playCues(cues)
+                    logIfDone()
                 }, modifier = Modifier.weight(1f)) { Text("Skip") }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = { engine.reset(); state = engine.state; logged = false; startedAt = 0 },
+            OutlinedButton(onClick = {
+                engine.reset(); state = engine.state; logged = false; startedAt = 0
+                accumulatedMs = 0; runningSinceMs = 0
+            },
                 modifier = Modifier.weight(1f)) { Text("Reset") }
             OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text("Close") }
         }

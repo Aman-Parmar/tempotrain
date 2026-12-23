@@ -84,7 +84,6 @@ private sealed interface Screen {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         setContent { WearApp() }
     }
 }
@@ -98,6 +97,16 @@ fun buzz(context: Context, pattern: LongArray) {
         }
         vibrator?.vibrate(VibrationEffect.createWaveform(pattern, -1))
     } catch (_: Exception) { }
+}
+
+@Composable
+private fun KeepScreenOn() {
+    val context = LocalContext.current
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val window = (context as? android.app.Activity)?.window
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
 }
 
 @Composable
@@ -127,7 +136,7 @@ fun WearApp() {
                     is Screen.Routines -> RoutineListScreen(sync,
                         onPick = { screen = Screen.Workout(it) },
                         onBack = { screen = Screen.Home })
-                    is Screen.Workout -> WorkoutScreen(s.routine, sync.isPro, hrEnabled) {
+                    is Screen.Workout -> WorkoutScreen(s.routine, sync.isPro, hrEnabled, sync.unit) {
                         screen = Screen.Home; sync = WatchPrefs.load(context)
                     }
                     is Screen.Intervals -> IntervalListScreen(
@@ -199,10 +208,13 @@ private fun RoutineListScreen(sync: WatchSync, onPick: (WatchRoutine) -> Unit, o
     }
 }
 
-private data class LoggedSet(val exercise: String, val set: Int, val weightKg: Double, val reps: Int)
+private data class LoggedSet(val exercise: String, val set: Int, val weightKg: Double, val reps: Int,
+                             val completedAt: Long = System.currentTimeMillis())
 
 @Composable
-private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Boolean, onDone: () -> Unit) {
+private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Boolean,
+                          unit: String = "kg", onDone: () -> Unit) {
+    KeepScreenOn()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var exerciseIdx by remember { mutableIntStateOf(0) }
@@ -210,17 +222,32 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     var weight by remember { mutableStateOf(routine.items.firstOrNull()?.weightKg ?: 20.0) }
     var reps by remember { mutableIntStateOf(routine.items.firstOrNull()?.repBottom ?: 8) }
     var restLeft by remember { mutableIntStateOf(0) }
+    var restEndsAtMs by remember { mutableStateOf(0L) }
+    fun startRest(sec: Int) {
+        restLeft = sec
+        restEndsAtMs = if (sec > 0) android.os.SystemClock.elapsedRealtime() + sec * 1000L else 0L
+    }
     var finished by remember { mutableStateOf(false) }
     val logged = remember { mutableStateListOf<LoggedSet>() }
     val startedAt = remember { System.currentTimeMillis() }
     val heartRate = rememberHeartRate(hrEnabled)
 
-    LaunchedEffect(restLeft) {
-        if (restLeft > 0) {
-            delay(1000)
-            if (restLeft == 1) buzz(context, longArrayOf(0, 250, 100, 250))
-            else if (restLeft <= 4) buzz(context, longArrayOf(0, 60))
-            restLeft -= 1
+    LaunchedEffect(restEndsAtMs) {
+        var lastShown = restLeft
+        while (restEndsAtMs > 0) {
+            val remainingMs = restEndsAtMs - android.os.SystemClock.elapsedRealtime()
+            if (remainingMs <= 0) {
+                restLeft = 0; restEndsAtMs = 0
+                buzz(context, longArrayOf(0, 250, 100, 250))
+                break
+            }
+            val shown = ((remainingMs + 999) / 1000).toInt()
+            if (shown != lastShown) {
+                lastShown = shown
+                restLeft = shown
+                if (shown in 1..3) buzz(context, longArrayOf(0, 60))
+            }
+            delay(200)
         }
     }
 
@@ -249,11 +276,11 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
             if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
-                Chip(onClick = { restLeft = maxOf(0, restLeft - 15) }, label = { Text("-15s", fontSize = 13.sp) },
+                Chip(onClick = { startRest(maxOf(0, restLeft - 15)) }, label = { Text("-15s", fontSize = 13.sp) },
                     colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
-                Chip(onClick = { restLeft += 15 }, label = { Text("+15s", fontSize = 13.sp) },
+                Chip(onClick = { startRest(restLeft + 15) }, label = { Text("+15s", fontSize = 13.sp) },
                     colors = ChipDefaults.secondaryChipColors(), modifier = Modifier.weight(1f))
-                Chip(onClick = { restLeft = 0 }, label = { Text("Skip", fontSize = 13.sp) },
+                Chip(onClick = { restLeft = 0; restEndsAtMs = 0 }, label = { Text("Skip", fontSize = 13.sp) },
                     colors = ChipDefaults.primaryChipColors(), modifier = Modifier.weight(1f))
             }
         }
@@ -271,20 +298,22 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                         fontSize = 12.sp, color = Color(0xFFC9D4C5))
                     Text(plan.exercise, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text("Target ${plan.repBottom}–${plan.repTop} reps" +
-                        if (isPro && plan.weightKg > 0) " · Pro target ${trimNum(plan.weightKg)} kg" else "",
+                        if (isPro && plan.weightKg > 0) " · Pro target ${trimNum(displayWeight(plan.weightKg, unit))} $unit" else "",
                         fontSize = 12.sp, color = Volt)
                     if (heartRate != null) Text("♥ $heartRate bpm", color = Color(0xFFFF7A66), fontSize = 13.sp)
                 }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { weight = maxOf(0.0, weight - 2.5) },
+                    val stepKg = if (unit == "lb") 5.0 * 0.45359237 else 2.5
+                    Button(onClick = { weight = maxOf(0.0, weight - stepKg) },
                         modifier = Modifier.size(44.dp)) { Text("−") }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(trimNum(weight), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("kg", fontSize = 11.sp, color = Color(0xFFC9D4C5))
+                        Text(trimNum(displayWeight(weight, unit)), fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(unit, fontSize = 11.sp, color = Color(0xFFC9D4C5))
                     }
-                    Button(onClick = { weight += 2.5 }, modifier = Modifier.size(44.dp)) { Text("+") }
+                    Button(onClick = { weight = minOf(2000.0, weight + stepKg) },
+                        modifier = Modifier.size(44.dp)) { Text("+") }
                 }
             }
             item {
@@ -295,7 +324,7 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                         Text("$reps", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
                         Text("reps", fontSize = 11.sp, color = Color(0xFFC9D4C5))
                     }
-                    Button(onClick = { reps += 1 }, modifier = Modifier.size(44.dp)) { Text("+") }
+                    Button(onClick = { reps = minOf(1000, reps + 1) }, modifier = Modifier.size(44.dp)) { Text("+") }
                 }
             }
             item {
@@ -315,9 +344,9 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
                             exerciseIdx += 1; setIdx = 1
                             val next = routine.items[exerciseIdx]
                             weight = next.weightKg; reps = next.repBottom
-                            restLeft = plan.restSec
+                            startRest(plan.restSec)
                         }
-                        else -> { setIdx += 1; restLeft = plan.restSec }
+                        else -> { setIdx += 1; startRest(plan.restSec) }
                     }
                 }, label = { Text("✓ Log set") }, colors = ChipDefaults.primaryChipColors(),
                     modifier = Modifier.fillMaxWidth(0.9f))
@@ -345,16 +374,33 @@ private fun WorkoutScreen(routine: WatchRoutine, isPro: Boolean, hrEnabled: Bool
     }
 }
 
+private fun displayWeight(kg: Double, unit: String): Double =
+    if (unit == "lb") kg / 0.45359237 else kg
+
 private fun trimNum(v: Double): String =
     if (v == v.toInt().toDouble()) v.toInt().toString() else String.format("%.1f", v)
 
-private fun buildPayload(name: String, startedAt: Long, sets: List<LoggedSet>): String {
-    fun q(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-    val items = sets.joinToString(",") {
-        "{\"exercise\":${q(it.exercise)},\"set\":${it.set},\"weightKg\":${it.weightKg},\"reps\":${it.reps}," +
-            "\"completedAt\":${System.currentTimeMillis()}}"
+internal fun jsonQuote(s: String): String {
+    val sb = StringBuilder("\"")
+    for (c in s) when {
+        c == '"' -> sb.append("\\\"")
+        c == '\\' -> sb.append("\\\\")
+        c == '\n' -> sb.append("\\n")
+        c == '\r' -> sb.append("\\r")
+        c == '\t' -> sb.append("\\t")
+        c < ' ' -> sb.append("\\u%04x".format(c.code))
+        else -> sb.append(c)
     }
-    return "{\"name\":${q(name)},\"startedAt\":$startedAt,\"endedAt\":${System.currentTimeMillis()},\"sets\":[$items]}"
+    return sb.append("\"").toString()
+}
+
+private fun buildPayload(name: String, startedAt: Long, sets: List<LoggedSet>): String {
+    val items = sets.joinToString(",") {
+        "{\"exercise\":${jsonQuote(it.exercise)},\"set\":${it.set},\"weightKg\":${it.weightKg},\"reps\":${it.reps}," +
+            "\"completedAt\":${it.completedAt}}"
+    }
+    return "{\"id\":${jsonQuote(java.util.UUID.randomUUID().toString())},\"name\":${jsonQuote(name)}," +
+        "\"startedAt\":$startedAt,\"endedAt\":${System.currentTimeMillis()},\"sets\":[$items]}"
 }
 
 @Composable
@@ -365,7 +411,7 @@ private fun rememberHeartRate(enabled: Boolean): Int? {
         PackageManager.PERMISSION_GRANTED
     LaunchedEffect(enabled, granted) {
         if (enabled && granted) {
-            HeartRateMonitor.flow(context).collect { bpm = it }
+            HeartRateMonitor.flow(context).collect { bpm = if (it > 0) it else null }
         } else bpm = null
     }
     return bpm
@@ -404,32 +450,47 @@ private fun IntervalListScreen(onPick: (IntervalConfig) -> Unit, onBack: () -> U
 
 @Composable
 private fun IntervalPlayerScreen(config: IntervalConfig, hrEnabled: Boolean, onDone: () -> Unit) {
+    KeepScreenOn()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { IntervalEngine(config) }
     var state by remember { mutableStateOf(engine.state) }
     var logged by remember { mutableStateOf(false) }
-    val startedAt = remember { System.currentTimeMillis() }
+    var startedAt by remember { mutableStateOf(0L) }
+    var accumulatedMs by remember { mutableStateOf(0L) }
+    var runningSinceMs by remember { mutableStateOf(0L) }
     val heartRate = rememberHeartRate(hrEnabled)
+
+    fun logIfDone() {
+        if (engine.state.phase == Phase.DONE && !logged) {
+            logged = true
+            val start = if (startedAt > 0) startedAt else System.currentTimeMillis()
+            val payload = "{\"id\":${jsonQuote(java.util.UUID.randomUUID().toString())}," +
+                "\"name\":${jsonQuote(config.name)},\"startedAt\":$start," +
+                "\"endedAt\":${System.currentTimeMillis()},\"sets\":[{\"exercise\":${jsonQuote(config.name)}," +
+                "\"set\":1,\"weightKg\":0,\"reps\":${if (config.amrap) engine.state.amrapRounds else config.rounds}," +
+                "\"completedAt\":${System.currentTimeMillis()}}]}"
+            scope.launch { WatchSender.saveAndSend(context, config.name, start, payload) }
+        }
+    }
+    fun playCues(cues: List<IntervalEngine.Cue>) {
+        when {
+            IntervalEngine.Cue.FINISH in cues -> buzz(context, longArrayOf(0, 300, 100, 300, 100, 500))
+            IntervalEngine.Cue.PHASE_CHANGE in cues -> buzz(context, longArrayOf(0, 180, 80, 180))
+            IntervalEngine.Cue.COUNTDOWN_BEEP in cues -> buzz(context, longArrayOf(0, 60))
+        }
+    }
 
     LaunchedEffect(state.running) {
         while (state.running) {
-            delay(1000)
-            val cues = engine.tick()
-            state = engine.state
-            for (cue in cues) when (cue) {
-                IntervalEngine.Cue.PHASE_CHANGE -> buzz(context, longArrayOf(0, 180, 80, 180))
-                IntervalEngine.Cue.COUNTDOWN_BEEP -> buzz(context, longArrayOf(0, 60))
-                IntervalEngine.Cue.FINISH -> buzz(context, longArrayOf(0, 300, 100, 300, 100, 500))
-            }
-            if (state.phase == Phase.DONE && !logged) {
-                logged = true
-                val q = "\""
-                val payload = "{\"name\":$q${config.name}$q,\"startedAt\":$startedAt," +
-                    "\"endedAt\":${System.currentTimeMillis()},\"sets\":[{\"exercise\":$q${config.name}$q," +
-                    "\"set\":1,\"weightKg\":0,\"reps\":${if (config.amrap) state.amrapRounds else config.rounds}," +
-                    "\"completedAt\":${System.currentTimeMillis()}}]}"
-                scope.launch { WatchSender.saveAndSend(context, config.name, startedAt, payload) }
+            delay(200)
+            val runningMs = accumulatedMs +
+                (android.os.SystemClock.elapsedRealtime() - runningSinceMs)
+            val dueTicks = (runningMs / 1000).toInt() - engine.state.elapsedSec
+            if (dueTicks > 0) {
+                playCues(engine.advance(dueTicks))
+                state = engine.state
+                logIfDone()
             }
         }
     }
@@ -462,11 +523,24 @@ private fun IntervalPlayerScreen(config: IntervalConfig, hrEnabled: Boolean, onD
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (state.phase != Phase.DONE) {
                 Chip(onClick = {
-                    if (state.running) engine.pause() else engine.start()
+                    if (state.running) {
+                        accumulatedMs += android.os.SystemClock.elapsedRealtime() - runningSinceMs
+                        engine.pause()
+                    } else {
+                        if (startedAt == 0L) startedAt = System.currentTimeMillis()
+                        runningSinceMs = android.os.SystemClock.elapsedRealtime()
+                        engine.start()
+                    }
                     state = engine.state
                 }, label = { Text(if (state.running) "Pause" else "Start") },
                     colors = ChipDefaults.primaryChipColors())
-                Chip(onClick = { engine.skip(); state = engine.state }, label = { Text("Skip") })
+                Chip(onClick = {
+                    val cues = engine.skip(); state = engine.state
+                    accumulatedMs = engine.state.elapsedSec * 1000L
+                    if (state.running) runningSinceMs = android.os.SystemClock.elapsedRealtime()
+                    playCues(cues)
+                    logIfDone() // skipping the final phase still logs the session
+                }, label = { Text("Skip") })
             } else {
                 Chip(onClick = onDone, label = { Text("Done") },
                     colors = ChipDefaults.primaryChipColors())
@@ -507,8 +581,8 @@ private fun SettingsScreen(hrEnabled: Boolean, onToggleHr: (Boolean) -> Unit, on
                 )
             }
             item {
-                Text("Heart rate is optional, shown live on your watch and stored only in your " +
-                    "on-device workout record. It is never uploaded — TempoTrain has no server.",
+                Text("Heart rate is optional and shown live on your watch only. It is not " +
+                    "stored or synced anywhere — TempoTrain has no server.",
                     fontSize = 11.sp, color = Color(0xFFC9D4C5), textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 18.dp))
             }

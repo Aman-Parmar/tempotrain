@@ -10,8 +10,8 @@
   display during workouts. It makes no medical claims, provides no diagnosis,
   treatment, or personalized health advice, and shows a plain non-medical
   disclaimer in-app, in the listing, and in the privacy policy. Heart rate is
-  optional, off by default, permission-gated, stored only on-device, and never
-  uploaded (the app declares no INTERNET permission)."
+  optional, off by default, permission-gated, shown live on-watch only, never
+  stored or uploaded (the app declares no INTERNET permission)."
 - Health Connect: not used in v1, no Health Connect permissions declared.
 
 ## Content rating questionnaire (IARC)

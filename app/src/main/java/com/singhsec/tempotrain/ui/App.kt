@@ -2,6 +2,8 @@ package com.singhsec.tempotrain.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,13 +114,29 @@ fun TempoTrainApp(vm: AppViewModel = viewModel()) {
                                 onAddExercise = { overlay = Overlay.Library(it, false) },
                                 onPaywall = { overlay = Overlay.Paywall })
                             is Overlay.Library -> Column {
-                                TextButton(onClick = { overlay = null }) { Text("← Back") }
+                                TextButton(onClick = {
+                                    overlay = when {
+                                        o.pickForSession -> Overlay.Session
+                                        o.pickForRoutineId != null ->
+                                            vm.routines.value.firstOrNull { it.id == o.pickForRoutineId }
+                                                ?.let { Overlay.RoutineDetail(it) }
+                                        else -> null
+                                    }
+                                }) { Text("← Back") }
                                 LibraryScreen(vm, onPick = { exercise ->
                                     when {
-                                        o.pickForRoutineId != null -> vm.addExerciseToRoutine(o.pickForRoutineId, exercise)
-                                        o.pickForSession -> vm.addPlannedExercise(exercise)
+                                        o.pickForRoutineId != null -> {
+                                            vm.addExerciseToRoutine(o.pickForRoutineId, exercise)
+                                            overlay = vm.routines.value
+                                                .firstOrNull { it.id == o.pickForRoutineId }
+                                                ?.let { Overlay.RoutineDetail(it) }
+                                        }
+                                        o.pickForSession -> {
+                                            vm.addPlannedExercise(exercise)
+                                            overlay = Overlay.Session
+                                        }
+                                        else -> overlay = null
                                     }
-                                    overlay = if (o.pickForSession) Overlay.Session else null
                                 }, onPaywall = { overlay = Overlay.Paywall })
                             }
                             is Overlay.Tools -> Column {
@@ -129,7 +147,8 @@ fun TempoTrainApp(vm: AppViewModel = viewModel()) {
                                 Tab.TODAY -> TodayScreen(vm,
                                     onStartRoutine = { vm.startRoutine(it); overlay = Overlay.Session },
                                     onIntervals = { tab = Tab.INTERVALS },
-                                    onPaywall = { overlay = Overlay.Paywall })
+                                    onPaywall = { overlay = Overlay.Paywall },
+                                    onResume = { overlay = Overlay.Session })
                                 Tab.TRAIN -> TrainScreen(vm,
                                     onOpenRoutine = { overlay = Overlay.RoutineDetail(it) },
                                     onStartRoutine = { vm.startRoutine(it); overlay = Overlay.Session },
@@ -158,7 +177,8 @@ private fun OnboardingScreen(vm: AppViewModel) {
     var experience by remember { mutableStateOf("Intermediate") }
     var unit by remember { mutableStateOf("kg") }
 
-    Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(24.dp))
         Text("TempoTrain", style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.ExtraBold,
             color = MaterialTheme.colorScheme.primary)

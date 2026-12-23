@@ -14,7 +14,7 @@ object Exporter {
             val session = byId[s.sessionId]
             sb.append(fmt.format(Date(s.completedAt))).append(',')
                 .append(csvField(session?.name ?: "")).append(',')
-                .append(session?.source ?: "").append(',')
+                .append(csvField(session?.source ?: "")).append(',')
                 .append(csvField(s.exerciseName)).append(',')
                 .append(s.setIndex).append(',')
                 .append(s.weightKg).append(',')
@@ -26,12 +26,17 @@ object Exporter {
         return sb.toString()
     }
 
-    private fun csvField(v: String): String =
-        if (v.contains(',') || v.contains('"') || v.contains('\n')) "\"" + v.replace("\"", "\"\"") + "\"" else v
+    private fun csvField(raw: String): String {
+        // Spreadsheet formula-injection guard for user-named exercises/sessions.
+        val v = if (raw.firstOrNull() in listOf('=', '+', '-', '@', '\t', '\r')) "'$raw" else raw
+        return if (v.any { it == ',' || it == '"' || it == '\n' || it == '\r' })
+            "\"" + v.replace("\"", "\"\"") + "\"" else v
+    }
 
     fun json(
         exercises: List<Exercise>, routines: List<Routine>,
-        routineExercises: List<RoutineExercise>, sessions: List<Session>, sets: List<SetLog>
+        routineExercises: List<RoutineExercise>, sessions: List<Session>, sets: List<SetLog>,
+        presets: List<IntervalPreset> = emptyList()
     ): String {
         val sb = StringBuilder()
         sb.append("{\"app\":\"tempotrain\",\"version\":1,\"exportedAt\":").append(System.currentTimeMillis())
@@ -56,17 +61,34 @@ object Exporter {
             "{\"name\":${q(s.name)},\"startedAt\":${s.startedAt},\"endedAt\":${s.endedAt ?: s.startedAt}," +
                 "\"source\":${q(s.source)},\"notes\":${q(s.notes)},\"sets\":[$items]}"
         })
+        sb.append("],\"presets\":[")
+        sb.append(presets.filter { it.custom }.joinToString(",") { p ->
+            "{\"name\":${q(p.name)},\"mode\":${q(p.mode)},\"workSec\":${p.workSec},\"restSec\":${p.restSec}," +
+                "\"rounds\":${p.rounds},\"sets\":${p.sets},\"setRestSec\":${p.setRestSec}}"
+        })
         sb.append("]}")
         return sb.toString()
     }
 
-    private fun q(v: String): String = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"")
-        .replace("\n", "\\n").replace("\r", "\\r") + "\""
+        internal fun q(v: String): String {
+        val sb = StringBuilder("\"")
+        for (c in v) when {
+            c == '"' -> sb.append("\\\"")
+            c == '\\' -> sb.append("\\\\")
+            c == '\n' -> sb.append("\\n")
+            c == '\r' -> sb.append("\\r")
+            c == '\t' -> sb.append("\\t")
+            c < ' ' -> sb.append("\\u%04x".format(c.code))
+            else -> sb.append(c)
+        }
+        return sb.append("\"").toString()
+    }
 
     data class Imported(
         val exercises: List<Exercise>,
         val routines: List<Pair<Routine, List<RoutineExercise>>>,
-        val sessions: List<Pair<Session, List<SetLog>>>
+        val sessions: List<Pair<Session, List<SetLog>>>,
+        val presets: List<IntervalPreset> = emptyList()
     )
 
     /** Minimal tolerant parser for our own export format (also accepts hand-edited files). */
@@ -87,51 +109,69 @@ object Exporter {
         }.filter { it.name.isNotBlank() }
         val routines = list("routines").map { r ->
             val items = ((r["items"] as? List<*>) ?: emptyList<Any>()).filterIsInstance<Map<*, *>>().mapIndexed { idx, re ->
-                RoutineExercise(routineId = 0, exerciseId = 0, exerciseName = re.s("exercise"),
-                    sets = maxOf(1, re.i("sets")), repBottom = maxOf(1, re.i("repBottom")),
-                    repTop = maxOf(1, re.i("repTop")), targetWeightKg = re.d("targetWeightKg"),
-                    targetRpe = if (re.d("targetRpe") == 0.0) 8.0 else re.d("targetRpe"),
-                    restSec = if (re.i("restSec") == 0) 90 else re.i("restSec"),
+                RoutineExercise(routineId = 0, exerciseId = 0, exerciseName = re.s("exercise").take(120),
+                    sets = re.i("sets").coerceIn(1, 20),
+                    repBottom = re.i("repBottom").coerceIn(1, 200),
+                    repTop = maxOf(re.i("repBottom").coerceIn(1, 200), re.i("repTop").coerceIn(1, 200)),
+                    targetWeightKg = re.d("targetWeightKg").takeIf { it.isFinite() }?.coerceIn(0.0, 2000.0) ?: 0.0,
+                    targetRpe = re.d("targetRpe").takeIf { it in 1.0..10.0 } ?: 8.0,
+                    restSec = if (re.i("restSec") == 0) 90 else re.i("restSec").coerceIn(0, 3600),
                     supersetGroup = re.s("superset"), sort = idx)
             }
             Routine(name = r.s("name"), dayLabel = r.s("dayLabel"), program = r.s("program")) to items
         }.filter { it.first.name.isNotBlank() }
         val sessions = list("sessions").map { s ->
             val items = ((s["sets"] as? List<*>) ?: emptyList<Any>()).filterIsInstance<Map<*, *>>().map { l ->
-                SetLog(sessionId = 0, exerciseName = l.s("exercise"), setIndex = l.i("set"),
-                    weightKg = l.d("weightKg"), reps = l.i("reps"),
-                    rpe = (l["rpe"] as? Number)?.toDouble(), warmup = l.b("warmup"),
+                SetLog(sessionId = 0, exerciseName = l.s("exercise").take(120),
+                    setIndex = l.i("set").coerceIn(1, 100),
+                    weightKg = l.d("weightKg").takeIf { it.isFinite() }?.coerceIn(0.0, 2000.0) ?: 0.0,
+                    reps = l.i("reps").coerceIn(0, 1000),
+                    rpe = (l["rpe"] as? Number)?.toDouble()?.takeIf { it in 1.0..10.0 },
+                    warmup = l.b("warmup"),
                     supersetGroup = l.s("superset"),
                     completedAt = if (l.l("completedAt") == 0L) s.l("startedAt") else l.l("completedAt"))
             }
-            Session(name = s.s("name"), startedAt = s.l("startedAt"),
+            Session(name = s.s("name").take(120), startedAt = s.l("startedAt"),
                 endedAt = if (s.l("endedAt") == 0L) s.l("startedAt") else s.l("endedAt"),
                 notes = s.s("notes"), source = s.s("source").ifBlank { "import" }) to items
         }.filter { it.first.name.isNotBlank() && it.first.startedAt > 0 }
-        return Imported(exercises, routines, sessions)
+            .map { (s, sets) -> s to sets.filter { it.exerciseName.isNotBlank() } }
+        val presets = list("presets").map { p ->
+            IntervalPreset(name = p.s("name").take(80), mode = p.s("mode").ifBlank { "CUSTOM" },
+                workSec = p.i("workSec").coerceIn(1, 7200), restSec = p.i("restSec").coerceIn(0, 3600),
+                rounds = p.i("rounds").coerceIn(1, 200), sets = p.i("sets").coerceIn(1, 20),
+                setRestSec = p.i("setRestSec").coerceIn(0, 3600), custom = true)
+        }.filter { it.name.isNotBlank() }
+        return Imported(exercises, routines, sessions, presets)
     }
 }
 
 /** Tiny JSON parser (objects/arrays/strings/numbers/booleans/null) — no dependency needed. */
 object MiniJson {
     fun parse(text: String): Any? {
+        require(text.length <= 20_000_000) { "file too large" }
         val p = Parser(text)
         val v = p.value()
         p.ws()
+        require(p.i >= text.length) { "trailing data after JSON" }
         return v
     }
     private class Parser(private val s: String) {
         var i = 0
         fun ws() { while (i < s.length && s[i].isWhitespace()) i++ }
+        private var depth = 0
         fun value(): Any? {
             ws(); if (i >= s.length) return null
-            return when (s[i]) {
+            require(++depth <= 64) { "JSON nested too deeply" }
+            try {
+                return when (s[i]) {
                 '{' -> obj(); '[' -> arr(); '"' -> str()
                 't' -> { expect("true"); true }
                 'f' -> { expect("false"); false }
                 'n' -> { expect("null"); null }
                 else -> num()
-            }
+                }
+            } finally { depth-- }
         }
         private fun expect(lit: String) { require(s.startsWith(lit, i)) { "bad literal at $i" }; i += lit.length }
         private fun obj(): Map<String, Any?> {
@@ -171,6 +211,7 @@ object MiniJson {
                     i++
                 } else { sb.append(s[i]); i++ }
             }
+            require(i < s.length) { "unterminated string" }
             i++; return sb.toString()
         }
         private fun num(): Double {

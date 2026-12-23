@@ -13,7 +13,7 @@ object Cues {
     fun beep(context: Context, enabled: Boolean, long: Boolean = false) {
         if (!enabled) return
         try {
-            val tg = ToneGenerator(AudioManager.STREAM_ALARM, 80)
+            val tg = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 80)
             tg.startTone(if (long) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, if (long) 600 else 200)
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tg.release() }, 800)
         } catch (_: Exception) { /* audio unavailable: haptics still fire */ }

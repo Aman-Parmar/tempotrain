@@ -30,7 +30,11 @@ jobs:
       - name: Verify no INTERNET permission in merged manifests
         run: |
           set -e
-          for m in $(find app/build wear/build -path "*merged_manifests/release*" -name AndroidManifest.xml); do
+          manifests=$(find app/build wear/build -path "*merged_manifests/release*" -name AndroidManifest.xml)
+          count=$(echo "$manifests" | grep -c . || true)
+          echo "Merged release manifests found: $count"
+          if [ "$count" -lt 2 ]; then echo "Expected phone+wear merged manifests, found $count"; exit 1; fi
+          for m in $manifests; do
             echo "Checking $m"
             if grep -q "android.permission.INTERNET" "$m"; then echo "INTERNET permission present in $m"; exit 1; fi
           done

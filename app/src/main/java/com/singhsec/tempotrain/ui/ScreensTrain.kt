@@ -60,12 +60,14 @@ fun unitOf(s: String) = if (s == "lb") WeightUnit.LB else WeightUnit.KG
 fun weightStepKg(unit: WeightUnit) = if (unit == WeightUnit.KG) 2.5 else Units.lbToKg(5.0)
 
 @Composable
-fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals: () -> Unit, onPaywall: () -> Unit) {
+fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals: () -> Unit,
+                onPaywall: () -> Unit, onResume: () -> Unit = {}) {
     val settings by vm.settings.collectAsState()
     val routines by vm.routines.collectAsState()
     val sessions by vm.sessions.collectAsState()
     val setLogs by vm.setLogs.collectAsState()
     val isPro by vm.isPro.collectAsState()
+    val active by vm.active.collectAsState()
     val unit = unitOf(settings.unit)
     val next = routines.firstOrNull { it.name == settings.nextWorkoutName } ?: routines.firstOrNull()
     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
@@ -78,6 +80,20 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
             Text("TempoTrain", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
             Text("Watch-first strength + intervals. No account, no ads, all on-device.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (active != null) item {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("WORKOUT IN PROGRESS", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(active!!.name, style = MaterialTheme.typography.headlineMedium)
+                    Text("${active!!.sets.count { it.done }}/${active!!.sets.size} sets done — " +
+                        "your logged sets are saved on this phone.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(10.dp))
+                    Button(onClick = onResume) { Text("Resume workout") }
+                }
+            }
         }
         item {
             Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
@@ -328,7 +344,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
     val settings by vm.settings.collectAsState()
     val unit = unitOf(settings.unit)
     val context = LocalContext.current
-    var restEndsAt by remember { mutableLongStateOf(0L) }
+    var restEndsAt by androidx.compose.runtime.saveable.rememberSaveable { mutableLongStateOf(0L) }
     var restTotal by remember { mutableStateOf(0) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -337,6 +353,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
     LaunchedEffect(Unit) {
         while (true) { delay(500); now = System.currentTimeMillis() }
     }
+    LaunchedEffect(tick) { if (tick > 0) vm.persistActive() }
     val restLeft = if (restEndsAt > now) ((restEndsAt - now + 999) / 1000).toInt() else 0
     LaunchedEffect(restLeft) {
         if (restEndsAt > 0 && restLeft == 0) {
@@ -355,7 +372,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
         }
         return
     }
-    val elapsed = ((now - a.startedAt) / 1000).toInt()
+    val elapsed = maxOf(0, ((now - a.startedAt) / 1000).toInt())
     val doneCount = a.sets.count { it.done }
     // tick read to force recomposition after in-place PlannedSet edits
     @Suppress("UNUSED_EXPRESSION") tick
@@ -399,6 +416,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = {
+                        if (sets.any { it.warmup }) return@TextButton // already added
                         val work = sets.firstOrNull { !it.warmup }?.weightKg ?: 20.0
                         val warm = Warmup.ramp(work, if (unit == WeightUnit.KG) 20.0 else Units.lbToKg(45.0),
                             weightStepKg(unit))
@@ -441,10 +459,10 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         }
                         NumberStepper(unit.label, Units.format(set.weightKg, unit).substringBefore(" "),
                             { set.weightKg = maxOf(0.0, set.weightKg - weightStepKg(unit)); tick++ },
-                            { set.weightKg += weightStepKg(unit); tick++ }, Modifier.weight(1f))
+                            { set.weightKg = minOf(2000.0, set.weightKg + weightStepKg(unit)); tick++ }, Modifier.weight(1f))
                         NumberStepper("Reps", "${set.reps}",
                             { set.reps = maxOf(0, set.reps - 1); tick++ },
-                            { set.reps += 1; tick++ }, Modifier.weight(1f))
+                            { set.reps = minOf(1000, set.reps + 1); tick++ }, Modifier.weight(1f))
                         TextButton(onClick = {
                             set.rpe = when (set.rpe) { null -> 7.0; 7.0 -> 8.0; 8.0 -> 9.0; 9.0 -> 10.0; else -> null }
                             tick++
@@ -473,7 +491,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                 OutlinedButton(onClick = onAddExercise, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Add, contentDescription = null); Text("Exercise")
                 }
-                Button(onClick = { vm.finishSession(); onDone() }, modifier = Modifier.weight(1f)) {
+                Button(onClick = { if (vm.finishSession()) onDone() }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.Check, contentDescription = null); Text("Finish workout")
                 }
             }

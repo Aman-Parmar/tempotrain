@@ -63,7 +63,7 @@ object Plates {
 
     /** Greedy per-side loading. [availableKg] are plate weights in kg. */
     fun plan(targetKg: Double, barKg: Double, availableKg: List<Double> = KG_PLATES): PlatePlan {
-        if (targetKg <= barKg) return PlatePlan(emptyList(), barKg, max(0.0, targetKg - barKg))
+        if (targetKg <= barKg) return PlatePlan(emptyList(), barKg, targetKg - barKg) // negative = bar alone exceeds target
         var perSideNeeded = (targetKg - barKg) / 2.0
         val chosen = mutableListOf<Double>()
         for (plate in availableKg.sortedDescending()) {
@@ -83,7 +83,13 @@ data class WarmupSet(val weightKg: Double, val reps: Int, val percent: Int)
 object Warmup {
     /** Standard ramp: bar x10, 40% x8, 60% x5, 75% x3, 90% x1 (skips steps >= work weight). */
     fun ramp(workWeightKg: Double, barKg: Double = 20.0, incrementKg: Double = 2.5): List<WarmupSet> {
-        if (workWeightKg <= barKg) return listOf(WarmupSet(barKg, 10, 0))
+        if (workWeightKg <= 0) return emptyList()
+        if (workWeightKg <= barKg) {
+            // Light work weight (dumbbell/bodyweight): ramp below it, never above.
+            val half = Units.roundToIncrement(workWeightKg / 2.0, incrementKg)
+            return if (half > 0 && half < workWeightKg) listOf(WarmupSet(half, 10, 50))
+                   else listOf(WarmupSet(workWeightKg, 10, 100))
+        }
         val steps = listOf(40 to 8, 60 to 5, 75 to 3, 90 to 1)
         val out = mutableListOf(WarmupSet(barKg, 10, 0))
         for ((pct, reps) in steps) {
@@ -101,6 +107,14 @@ data class SetPerformance(val weightKg: Double, val reps: Int, val rpe: Double?)
 data class OverloadTarget(val weightKg: Double, val reps: Int, val reason: String)
 
 object Overload {
+    /** 5% drop, guaranteed below [topWeight] even for light weights where rounding would erase it. */
+    internal fun deloadWeight(topWeight: Double, incrementKg: Double): Double {
+        var w = Units.roundToIncrement(topWeight * 0.95, incrementKg)
+        if (w >= topWeight) w = topWeight - incrementKg
+        if (w <= 0) w = topWeight * 0.9
+        return w
+    }
+
     /**
      * Rule (shown verbatim in UI so it is never a black box):
      * - Hit top of rep range on all sets at RPE <= 8.5 (or no RPE): +increment, reps reset to range bottom.
@@ -124,7 +138,7 @@ object Overload {
         val maxRpe = atTop.mapNotNull { it.rpe }.maxOrNull()
         return when {
             bestReps < repRangeBottom -> OverloadTarget(
-                Units.roundToIncrement(topWeight * 0.95, incrementKg), repRangeBottom,
+                deloadWeight(topWeight, incrementKg), repRangeBottom,
                 "Last session was below $repRangeBottom reps, so the suggestion drops 5% to rebuild."
             )
             allHitTop && (maxRpe == null || maxRpe <= 8.5) -> OverloadTarget(
@@ -202,8 +216,8 @@ object Streaks {
 object RestTimer {
     /** Remaining seconds given start timestamp; never negative. */
     fun remainingSec(startedAtMs: Long, durationSec: Int, nowMs: Long): Int {
-        val elapsed = ((nowMs - startedAtMs) / 1000).toInt()
-        return max(0, durationSec - elapsed)
+        val elapsed = max(0L, (nowMs - startedAtMs) / 1000).toInt()
+        return min(durationSec, max(0, durationSec - elapsed))
     }
     fun isDone(startedAtMs: Long, durationSec: Int, nowMs: Long): Boolean =
         remainingSec(startedAtMs, durationSec, nowMs) == 0
@@ -222,6 +236,20 @@ data class IntervalConfig(
     val setRestSec: Int = 60,
     val prepareSec: Int = 5
 ) {
+    /** Clamp to sane bounds and enforce mode semantics (EMOM minute, AMRAP single block). */
+    fun normalized(): IntervalConfig {
+        var c = copy(
+            workSec = workSec.coerceIn(1, 7200), restSec = restSec.coerceIn(0, 3600),
+            rounds = rounds.coerceIn(1, 200), sets = sets.coerceIn(1, 20),
+            setRestSec = setRestSec.coerceIn(0, 3600), prepareSec = prepareSec.coerceIn(0, 60))
+        c = when (mode) {
+            IntervalMode.EMOM -> c.copy(workSec = min(60, c.workSec),
+                restSec = max(0, 60 - min(60, c.workSec)), sets = 1)
+            IntervalMode.AMRAP -> c.copy(restSec = 0, rounds = 1, sets = 1)
+            else -> c
+        }
+        return c
+    }
     fun totalSec(): Int {
         val perSet = rounds * workSec + max(0, rounds - 1) * restSec
         return prepareSec + sets * perSet + max(0, sets - 1) * setRestSec
@@ -270,6 +298,19 @@ class IntervalEngine(val config: IntervalConfig) {
     fun skip(): List<Cue> {
         if (state.phase == Phase.DONE) return emptyList()
         return advancePhase()
+    }
+
+    /** Advance [seconds] ticks at once (wall-clock catch-up after backgrounding/drift). */
+    fun advance(seconds: Int): List<Cue> {
+        if (seconds <= 0) return emptyList()
+        val cues = mutableListOf<Cue>()
+        repeat(seconds) {
+            if (state.phase == Phase.DONE) return@repeat
+            cues += tick()
+        }
+        // Collapse repeated countdown beeps from catch-up; keep phase/finish events.
+        return cues.filter { it != Cue.COUNTDOWN_BEEP } +
+            if (cues.lastOrNull() == Cue.COUNTDOWN_BEEP) listOf(Cue.COUNTDOWN_BEEP) else emptyList()
     }
 
     fun tick(): List<Cue> {
