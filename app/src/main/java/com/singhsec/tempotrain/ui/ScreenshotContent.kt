@@ -1,6 +1,11 @@
 package com.singhsec.tempotrain.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +41,8 @@ import androidx.compose.ui.unit.sp
 private fun Frame(dark: Boolean = true, content: @Composable () -> Unit) {
     TempoTheme(dark = dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
         }
     }
 }
@@ -70,8 +75,7 @@ private fun TodayContent() {
     SectionTitle("Recent training")
     for ((name, meta, vol, accent) in listOf(
         listOf("LEG DAY", "TUE 16 DEC · 17 SETS · PHONE", "9,850", "v"),
-        listOf("PULL DAY", "MON 15 DEC · 16 SETS · PHONE", "7,240", "v"),
-        listOf("TABATA CLASSIC", "SUN 14 DEC · 0 SETS · WATCH", "", "p")
+        listOf("PULL DAY", "MON 15 DEC · 16 SETS · PHONE", "7,240", "v")
     )) {
         Slab(Modifier.fillMaxWidth(), accent = if (accent == "p") Pulse else Volt) {
             Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
@@ -95,21 +99,24 @@ private fun TodayContent() {
 
 @Composable
 fun ShotOnboarding() = Frame {
-    Spacer(Modifier.height(8.dp))
-    SlashStrip(Volt, count = 5, height = 14.dp)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        SlashStrip(Volt, count = 5, height = 14.dp)
+        Spacer(Modifier.weight(1f))
+        GhostButton("Skip", height = 48.dp, onClick = {})
+    }
     Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
-    Text("Strength + intervals. Watch-first. No account, no ads, on-device.",
+    Text("Strength + intervals. Watch-first.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-        Modifier.fillMaxWidth().height(72.dp), plateColor = Volt)
+        Modifier.fillMaxWidth().height(64.dp), plateColor = Volt)
     MicroLabel("Pick your path", MaterialTheme.colorScheme.primary)
     for ((goal, sel) in listOf("Build strength" to true, "Build muscle" to false,
                                "Conditioning" to false)) {
         Slab(Modifier.fillMaxWidth(), accent = if (sel) Volt else null,
             fill = if (sel) MaterialTheme.colorScheme.surfaceVariant
                    else MaterialTheme.colorScheme.surface) {
-            Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+            Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.uppercase(), style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f))
@@ -117,9 +124,10 @@ fun ShotOnboarding() = Frame {
             }
         }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MicroLabel("Equipment")
-        ChipRow(listOf("Full gym", "Dumbbells", "Bodyweight"), "Full gym") {}
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MicroLabel("Units")
+        Spacer(Modifier.width(16.dp))
+        ChipRow(listOf("kg", "lb"), "kg") {}
     }
     VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true, onClick = {})
 }
@@ -143,7 +151,7 @@ fun ShotSession() = Frame {
         fill = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(vertical = 18.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 220.dp)
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 168.dp)
             Spacer(Modifier.height(8.dp))
             MicroLabel("Next · Barbell Bench Press")
             Spacer(Modifier.height(14.dp))
@@ -169,8 +177,7 @@ fun ShotSession() = Frame {
     }
     for ((set, reps, rpe, done) in listOf(
         listOf("SET 1", "8", "RPE 8", "1"),
-        listOf("SET 2", "8", "RPE 8", "1"),
-        listOf("SET 3", "7", "RPE 9", "0")
+        listOf("SET 2", "8", "RPE 8", "1")
     )) {
         val isDone = done == "1"
         Slab(Modifier.fillMaxWidth(),
@@ -226,8 +233,7 @@ fun ShotRoutineDetail() = Frame {
         listOf("01", "BARBELL BENCH PRESS", "4 SETS · 5–8 REPS · RPE 8 · REST 2:30",
             "87.5 kg × 5"),
         listOf("02", "OVERHEAD PRESS", "3 SETS · 6–10 REPS · RPE 8 · REST 2:00",
-            "42.5 kg × 9"),
-        listOf("03", "LATERAL RAISE", "3 SETS · 12–20 REPS · RPE 9 · REST 1:00 · SUPERSET A", "")
+            "42.5 kg × 9")
     )) {
         Slab(Modifier.fillMaxWidth(), accent = if (index == "03") Pulse else Volt) {
             Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
@@ -368,32 +374,6 @@ fun ShotProgress() = Frame {
                 listOf("8w", "7w", "6w", "5w", "4w", "3w", "2w", "Now"))
         }
     }
-    SectionTitle("PR board")
-    for ((rank, name, heavy, e1rm) in listOf(
-        listOf("01", "DEADLIFT", "180 kg", "198"),
-        listOf("02", "BACK SQUAT", "150 kg", "165")
-    )) {
-        val top = rank == "01"
-        Slab(Modifier.fillMaxWidth(), accent = if (top) Volt else null,
-            fill = if (top) MaterialTheme.colorScheme.surfaceVariant
-                   else MaterialTheme.colorScheme.surface) {
-            Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(rank, fontSize = 24.sp, fontWeight = FontWeight.Black,
-                    color = if (top) Volt else MaterialTheme.colorScheme.outline)
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(name, style = MaterialTheme.typography.titleMedium)
-                    MicroLabel("Heaviest $heavy")
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(e1rm, fontSize = 32.sp, fontWeight = FontWeight.Black,
-                        color = if (top) Volt else MaterialTheme.colorScheme.onSurface)
-                    MicroLabel("Est. 1RM kg")
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -443,32 +423,11 @@ fun ShotTools() = Frame {
             }
         }
     }
-    SectionTitle("Warm-up ramp")
-    Slab(Modifier.fillMaxWidth(), accent = RestAmber) {
-        Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            MicroLabel("For a 140 kg work set", RestAmber)
-            for ((label, frac, w) in listOf(
-                Triple("BAR", 0.14f, "20 kg × 10"), Triple("40%", 0.4f, "55 kg × 8"),
-                Triple("60%", 0.6f, "85 kg × 5"), Triple("75%", 0.75f, "105 kg × 3"),
-                Triple("90%", 0.9f, "125 kg × 1"))) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
-                    Box(Modifier.weight(1f).height(12.dp).clip(SlabShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        Box(Modifier.fillMaxWidth(frac).height(12.dp).background(RestAmber))
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text(w, fontSize = 18.sp, fontWeight = FontWeight.Black)
-                }
-            }
-        }
-    }
 }
 
 @Composable
 fun ShotPaywall() = Frame {
-    GhostButton("← Back", height = 48.dp, onClick = {})
+    Row(Modifier.fillMaxWidth()) { Spacer(Modifier.weight(1f)); GhostButton("Close ✕", height = 48.dp, onClick = {}) }
     SlashStrip(Volt, count = 5, height = 14.dp)
     Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
         fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
@@ -490,11 +449,11 @@ fun ShotPaywall() = Frame {
                 "Set logging + rest timer" to true,
                 "History + CSV/JSON export & import" to true,
                 "Watch logging + rest haptics" to true,
+                "4 routines" to true,
                 "Unlimited routines + custom exercises" to false,
                 "Progressive-overload targets" to false,
                 "Volume / PR charts + PR board" to false,
                 "Plate, 1RM + warm-up tools" to false,
-                "Program templates (5×5, PPL, HIIT)" to false
             )) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(feature, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -507,10 +466,19 @@ fun ShotPaywall() = Frame {
             }
         }
     }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        for ((step, label) in listOf("TODAY" to "Free trial starts",
+            "DAY 5" to "Decide", "DAY 7" to "Billed unless cancelled")) {
+            Column(Modifier.weight(1f)) {
+                MicroLabel(step, Volt)
+                Text(label, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
     for ((title, price, sub, highlight) in listOf(
-        listOf("ANNUAL", "$34.99/yr", "7-day free trial, then billed yearly.", "1"),
-        listOf("MONTHLY", "$5.99/mo", "Billed monthly. Cancel anytime.", "0"),
-        listOf("LIFETIME", "$69.99 once", "One payment, Pro forever.", "0")
+        listOf("ANNUAL", "$34.99/yr", "$2.92/mo billed yearly after trial.", "1"),
+        listOf("MONTHLY", "$5.99/mo", "Billed monthly. Cancel anytime.", "0")
     )) {
         val hl = highlight == "1"
         Slab(Modifier.fillMaxWidth(), accent = if (hl) Volt else null,
@@ -539,7 +507,8 @@ fun ShotPaywall() = Frame {
             }
         }
     }
-    GhostButton("Restore purchases", Modifier.fillMaxWidth(), height = 56.dp, onClick = {})
+    VoltButton("Start 7-day free trial", Modifier.fillMaxWidth(), height = 64.dp, onClick = {})
+    GhostButton("Restore purchases", Modifier.fillMaxWidth(), height = 52.dp, onClick = {})
     Text("No weekly plans, no hard paywall, no ads. History and export are never locked.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -581,4 +550,96 @@ fun ShotDataTrust() = Frame {
                 onClick = {})
         }
     }
+}
+
+/** Watch set-logging shown large on a phone canvas (Play phone slot 06). */
+@Composable
+fun ShotWatchOnPhone() = Frame {
+    TempoHeader("On your wrist")
+    Text("LOG FROM\nTHE WATCH", fontSize = 44.sp, lineHeight = 46.sp,
+        fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.size(300.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(6.dp, MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                .padding(34.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            MicroLabel("Bench press · set 3", Volt)
+            Spacer(Modifier.height(6.dp))
+            Text("85 kg × 8", fontSize = 40.sp, fontWeight = FontWeight.Black)
+            Spacer(Modifier.height(4.dp))
+            Text("REST 1:12", fontSize = 20.sp, fontWeight = FontWeight.Black,
+                color = RestAmber)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.size(64.dp).clip(CircleShape).background(Volt),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Check, contentDescription = null, tint = Ink,
+                    modifier = Modifier.size(36.dp))
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        Readout("Tile", "1 TAP", "start", Modifier.weight(1f), valueSize = 28)
+        Readout("Rest", "BUZZ", "on your wrist", Modifier.weight(1f), valueSize = 28)
+        Readout("Sync", "AUTO", "phone + watch", Modifier.weight(1f), valueSize = 28)
+    }
+}
+
+/** PR celebration + streak (Play phone slot 08, replaces paywall). */
+@Composable
+fun ShotPrStreak() = Frame {
+    TempoHeader("PR board")
+    Slab(Modifier.fillMaxWidth(), accent = Volt,
+        fill = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(20.dp)) {
+            MicroLabel("New PR · Deadlift", Volt)
+            Text("180 kg", fontSize = 64.sp, lineHeight = 66.sp,
+                fontWeight = FontWeight.Black, color = Volt)
+            Text("EST. 1RM 198 KG (ESTIMATE)",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    Row(Modifier.fillMaxWidth()) {
+        Readout("Streak", "6", "days", Modifier.weight(1f), valueSize = 44)
+        Readout("This week", "4", "sessions", Modifier.weight(1f), valueSize = 44)
+        Readout("PRs", "12", "all time", Modifier.weight(1f), valueSize = 44)
+    }
+    SectionTitle("Top lifts")
+    for ((rank, name, heavy, e1rm) in listOf(
+        listOf("01", "DEADLIFT", "180 kg", "198"),
+        listOf("02", "BACK SQUAT", "150 kg", "165"),
+        listOf("03", "BENCH PRESS", "100 kg", "112")
+    )) {
+        val top = rank == "01"
+        Slab(Modifier.fillMaxWidth(), accent = if (top) Volt else null) {
+            Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(rank, fontSize = 24.sp, fontWeight = FontWeight.Black,
+                    color = if (top) Volt else MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.titleMedium)
+                    MicroLabel("Heaviest $heavy")
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(e1rm, fontSize = 32.sp, fontWeight = FontWeight.Black,
+                        color = if (top) Volt else MaterialTheme.colorScheme.onSurface)
+                    MicroLabel("Est. 1RM kg")
+                }
+            }
+        }
+    }
+}
+
+/** Large-text (1.3x) pass capture. */
+@Composable
+fun ShotTodayLargeText() {
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, fontScale = 1.3f)
+    ) { ShotToday() }
 }

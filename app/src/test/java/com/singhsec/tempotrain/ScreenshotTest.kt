@@ -14,6 +14,9 @@ import com.singhsec.tempotrain.ui.ShotRoutineDetail
 import com.singhsec.tempotrain.ui.ShotSession
 import com.singhsec.tempotrain.ui.ShotToday
 import com.singhsec.tempotrain.ui.ShotTools
+import com.singhsec.tempotrain.ui.ShotPrStreak
+import com.singhsec.tempotrain.ui.ShotTodayLargeText
+import com.singhsec.tempotrain.ui.ShotWatchOnPhone
 import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
@@ -31,7 +34,7 @@ import java.io.File
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi") // 1080x1920, Play 9:16
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 
@@ -60,4 +63,7 @@ class ScreenshotTest {
     @Test fun phone09Onboarding() = shot("phone-09-onboarding.png") { ShotOnboarding() }
     @Test fun phone10TodayLight() = shot("phone-10-today-light.png") { ShotTodayLight() }
     @Test fun phone11DataTrust() = shot("phone-11-data-trust.png") { ShotDataTrust() }
+    @Test fun phone12WatchOnPhone() = shot("phone-12-watch-on-phone.png") { ShotWatchOnPhone() }
+    @Test fun phone13PrStreak() = shot("phone-13-pr-streak.png") { ShotPrStreak() }
+    @Test fun phone14TodayLargeText() = shot("phone-14-today-large-text.png") { ShotTodayLargeText() }
 }

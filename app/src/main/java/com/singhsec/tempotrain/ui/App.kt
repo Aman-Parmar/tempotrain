@@ -211,20 +211,24 @@ private fun TempoNavBar(tab: Tab, onSelect: (Tab) -> Unit) {
 @Composable
 private fun OnboardingScreen(vm: AppViewModel) {
     var goal by remember { mutableStateOf("Build strength") }
-    var equipment by remember { mutableStateOf("Full gym") }
-    var experience by remember { mutableStateOf("Intermediate") }
     var unit by remember { mutableStateOf("kg") }
-
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Spacer(Modifier.height(28.dp))
-        SlashStrip(Volt, count = 5, height = 14.dp)
+    fun finish() = vm.updateSettings {
+        it.copy(onboarded = true, goal = goal, unit = unit)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            SlashStrip(Volt, count = 5, height = 14.dp)
+            Spacer(Modifier.weight(1f))
+            GhostButton("Skip", height = 48.dp, onClick = { finish() })
+        }
         Text("TEMPO\nTRAIN", style = MaterialTheme.typography.displayLarge)
-        Text("Strength + intervals. Watch-first. No account, no ads, on-device.",
+        Text("Strength + intervals. Watch-first.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         BarbellArt(MaterialTheme.colorScheme.onSurfaceVariant,
-            Modifier.fillMaxWidth().height(72.dp), plateColor = Volt)
+            Modifier.fillMaxWidth().height(64.dp), plateColor = Volt)
         MicroLabel("Pick your path", Volt)
         for (g in listOf("Build strength", "Build muscle", "Conditioning")) {
             val sel = goal == g
@@ -232,7 +236,7 @@ private fun OnboardingScreen(vm: AppViewModel) {
                 fill = if (sel) MaterialTheme.colorScheme.surfaceVariant
                        else MaterialTheme.colorScheme.surface,
                 onClick = { goal = g }) {
-                Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 18.dp, bottom = 18.dp),
+                Row(Modifier.padding(start = 22.dp, end = 18.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(g.uppercase(), style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f))
@@ -240,23 +244,14 @@ private fun OnboardingScreen(vm: AppViewModel) {
                 }
             }
         }
-        OnboardingChoice("Equipment", listOf("Full gym", "Dumbbells", "Bodyweight"), equipment) { equipment = it }
-        OnboardingChoice("Experience", listOf("Beginner", "Intermediate", "Advanced"), experience) { experience = it }
-        OnboardingChoice("Units", listOf("kg", "lb"), unit) { unit = it }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MicroLabel("Units")
+            Spacer(Modifier.width(16.dp))
+            ChipRow(listOf("kg", "lb"), unit) { unit = it }
+        }
+        VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true,
+            onClick = { finish() })
         Text(DISCLAIMER, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        VoltButton("Start training", Modifier.fillMaxWidth(), showPlay = true, onClick = {
-            vm.updateSettings { it.copy(onboarded = true, goal = goal, equipment = equipment,
-                experience = experience, unit = unit) }
-        })
-        Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun OnboardingChoice(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MicroLabel(label)
-        ChipRow(options, selected, onSelect)
     }
 }

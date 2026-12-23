@@ -44,6 +44,8 @@ data class BillingState(
     val entitlementChecked: Boolean = false,
     val pending: Boolean = false,
     val prices: Map<String, String> = Products.FALLBACK_PRICE,
+    /** Annual price as a per-month equivalent, from Play at runtime. */
+    val annualPerMonth: String = "$2.92/mo",
     val message: String? = null
 )
 
@@ -120,6 +122,7 @@ class BillingManager(context: Context) {
             val list = productDetailsResult.productDetailsList
             details = details + list.associateBy { it.productId }
             val prices = _state.value.prices.toMutableMap()
+            var annualPerMonth = _state.value.annualPerMonth
             for (pd in list) {
                 val price = pd.subscriptionOfferDetails?.firstOrNull()
                     ?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
@@ -129,8 +132,17 @@ class BillingManager(context: Context) {
                         Products.MONTHLY -> "/mo"; Products.ANNUAL -> "/yr"; else -> " once"
                     }
                 }
+                if (pd.productId == Products.ANNUAL) {
+                    val phase = pd.subscriptionOfferDetails?.firstOrNull()
+                        ?.pricingPhases?.pricingPhaseList?.lastOrNull()
+                    if (phase != null && phase.priceAmountMicros > 0) {
+                        val fmt = java.text.NumberFormat.getCurrencyInstance()
+                        fmt.currency = java.util.Currency.getInstance(phase.priceCurrencyCode)
+                        annualPerMonth = fmt.format(phase.priceAmountMicros / 12.0 / 1_000_000) + "/mo"
+                    }
+                }
             }
-            _state.value = _state.value.copy(prices = prices)
+            _state.value = _state.value.copy(prices = prices, annualPerMonth = annualPerMonth)
         }
     }
 

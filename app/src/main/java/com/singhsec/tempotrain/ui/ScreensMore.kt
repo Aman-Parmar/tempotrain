@@ -192,10 +192,14 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
     val billing by vm.billingState.collectAsState()
     val isPro by vm.isPro.collectAsState()
     val context = LocalContext.current
+    var selected by remember { mutableStateOf(Products.ANNUAL) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
         .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        GhostButton("← Back", height = 48.dp, onClick = onBack)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            GhostButton("Close ✕", height = 48.dp, onClick = onBack)
+        }
         SlashStrip(Volt, count = 5, height = 14.dp)
         Text("TRAIN\nSMARTER.", fontSize = 54.sp, lineHeight = 54.sp,
             fontWeight = FontWeight.Black, letterSpacing = (-1.5).sp)
@@ -217,6 +221,7 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
                     "Set logging + rest timer" to true,
                     "History + CSV/JSON export & import" to true,
                     "Watch logging + rest haptics" to true,
+                    "4 routines" to true,
                     "Unlimited routines + custom exercises" to false,
                     "Progressive-overload targets" to false,
                     "Volume / PR charts + PR board" to false,
@@ -244,18 +249,30 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
         } else {
             PlanSlab("Annual", billing.prices[Products.ANNUAL] ?: "$34.99/yr",
-                "7-day free trial, then billed yearly. Cancel anytime in Google Play.",
-                highlight = true, badge = "Best value") {
-                (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.ANNUAL) }
+                "${billing.annualPerMonth} billed yearly after trial.",
+                selected = selected == Products.ANNUAL, badge = "Best value") {
+                selected = Products.ANNUAL
             }
+            if (selected == Products.ANNUAL) TrialTimeline()
             PlanSlab("Monthly", billing.prices[Products.MONTHLY] ?: "$5.99/mo",
-                "Billed monthly. Cancel anytime in Google Play.") {
-                (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.MONTHLY) }
+                "Billed monthly. Cancel anytime in Google Play.",
+                selected = selected == Products.MONTHLY) {
+                selected = Products.MONTHLY
             }
             PlanSlab("Lifetime", billing.prices[Products.LIFETIME] ?: "$69.99 once",
-                "One payment, Pro forever on this Google account.") {
-                (context as? Activity)?.let { vm.billing.launchPurchase(it, Products.LIFETIME) }
+                "One payment, Pro forever on this Google account.",
+                selected = selected == Products.LIFETIME) {
+                selected = Products.LIFETIME
             }
+            VoltButton(
+                when (selected) {
+                    Products.ANNUAL -> "Start 7-day free trial"
+                    Products.MONTHLY -> "Subscribe monthly"
+                    else -> "Get lifetime Pro"
+                },
+                Modifier.fillMaxWidth(), height = 68.dp, onClick = {
+                    (context as? Activity)?.let { vm.billing.launchPurchase(it, selected) }
+                })
         }
         GhostButton("Restore purchases", Modifier.fillMaxWidth(), height = 56.dp, onClick = {
             vm.billing.refresh()
@@ -277,10 +294,28 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun PlanSlab(title: String, price: String, sub: String, highlight: Boolean = false,
+@Composable
+private fun TrialTimeline() {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        for ((step, label) in listOf(
+            "TODAY" to "Free trial starts",
+            "DAY 5" to "Decide",
+            "DAY 7" to "Billed unless cancelled"
+        )) {
+            Column(Modifier.weight(1f)) {
+                MicroLabel(step, Volt)
+                Text(label, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanSlab(title: String, price: String, sub: String, selected: Boolean = false,
                      badge: String? = null, onClick: () -> Unit) {
-    Slab(Modifier.fillMaxWidth(), accent = if (highlight) Volt else null,
-        fill = if (highlight) MaterialTheme.colorScheme.surfaceVariant
+    Slab(Modifier.fillMaxWidth(), accent = if (selected) Volt else null,
+        fill = if (selected) MaterialTheme.colorScheme.surfaceVariant
                else MaterialTheme.colorScheme.surface, onClick = onClick) {
         Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -299,7 +334,7 @@ private fun PlanSlab(title: String, price: String, sub: String, highlight: Boole
                 Text(sub, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black, color = if (highlight) Volt
+            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black, color = if (selected) Volt
                 else MaterialTheme.colorScheme.onSurface)
         }
     }

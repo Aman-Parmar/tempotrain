@@ -378,7 +378,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
-        const val FREE_ROUTINES = 3
+        const val FREE_ROUTINES = 4
         const val FREE_CUSTOM_EXERCISES = 3
     }
 }

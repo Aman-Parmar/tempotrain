@@ -1,7 +1,7 @@
 # Play Store listing — TempoTrain
 
 - **App name (≤30 chars):** `TempoTrain: Lift & Intervals` (28)
-- **Short description (≤80):** `Watch-first strength + interval training. No account, no ads, all on-device.` (76)
+- **Short description (≤80):** `Watch-first strength + intervals. No account, no ads, on-device.` (65)
 - **Category:** Health & Fitness
 - **Tags/ASO keywords:** workout tracker, gym log, strength training, weight lifting,
   progressive overload, interval timer, Tabata, EMOM, AMRAP, HIIT, rest timer,
@@ -10,8 +10,11 @@
 - **Support URL:** https://tempotrain.singhsec.com/tempotrain-support
 - **Support email:** support@singhsec.com
 - **Icon:** docs/play/icon-512.png (512×512) · **Feature graphic:** docs/play/feature-graphic-1024x500.png
-- **Phone screenshots:** docs/screenshots/phone-01..08 (Roborazzi, fictional seeded data)
-- **Wear screenshots:** docs/screenshots/watch-01..05
+- **Phone screenshots (control):** docs/play/screenshots/phone/01..08 — 1080×1920 RGB, story order: today → interval → session → overload target → progress → watch → tools → PR/streak
+- **Headline variant (Store Listing Experiment):** docs/play/screenshots/headline-variant/01..03
+- **Wear screenshots:** docs/play/screenshots/wear/01..05 (1:1, Tile included)
+- **Alt text:** docs/play/ALT-TEXT.md · Regenerate assets: `python3 docs/play/generate_assets.py`
+- **Preview video:** post-launch asset (watch start → set log → rest buzz → interval flood, ≤20s). Not a launch blocker.
 
 ## Full description (≤4000 chars)
 
@@ -41,7 +44,7 @@ KNOW YOUR NEXT TARGET (PRO)
   (5×5, Upper/Lower, Full Body, HIIT) and unlimited routines
 
 FREE FOREVER, NO HOSTAGE DATA
-The interval timer, 3 routines, full logging, your complete history and
+The interval timer, 4 routines, full logging, your complete history and
 CSV/JSON export + import are free — and stay free if you cancel Pro. Export
 your data any time; it is yours.
 

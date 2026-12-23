@@ -11,7 +11,7 @@ over the Wearable Data Layer only.
   Glance widget, Wear Compose, Tiles, complications, Health Services
   (optional heart rate), Play Billing 8.
 - Pro: $5.99/mo, $34.99/yr (7-day trial), $69.99 lifetime. Free: interval
-  timer core, 3 routines, logging, full history, CSV/JSON export+import
+  timer core, 4 routines, logging, full history, CSV/JSON export+import
   (export is always free, history is never locked).
 - General fitness tracking only. Not medical advice; estimates (1RM, overload
   suggestions) are labelled as estimates/suggestions.
