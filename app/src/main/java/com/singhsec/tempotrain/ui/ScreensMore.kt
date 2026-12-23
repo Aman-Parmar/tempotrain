@@ -380,7 +380,7 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            TempoHeader("Settings · data · about")
+            TempoHeader("Data · about")
             Spacer(Modifier.height(8.dp))
             Text("MORE", style = MaterialTheme.typography.displayMedium)
         }

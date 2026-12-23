@@ -48,7 +48,7 @@ private fun WatchFrame(content: @Composable () -> Unit) {
         letterSpacing = 2.sp)
     Text("NEXT", color = Color(0xFFA8B5A4), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold,
         letterSpacing = 2.sp)
-    Text("PUSH DAY", fontSize = 27.sp, lineHeight = 29.sp, fontWeight = FontWeight.Black,
+    Text("PUSH DAY", fontSize = 25.sp, lineHeight = 27.sp, fontWeight = FontWeight.Black,
         textAlign = TextAlign.Center)
     Text("6-DAY STREAK", color = Volt, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
         letterSpacing = 1.sp)

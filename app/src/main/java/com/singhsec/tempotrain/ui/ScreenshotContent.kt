@@ -143,7 +143,7 @@ fun ShotSession() = Frame {
         fill = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.padding(vertical = 18.dp, horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 240.dp)
+            CountdownRing("1:12", "Rest", RestAmber, fraction = 0.48f, ringSize = 220.dp)
             Spacer(Modifier.height(8.dp))
             MicroLabel("Next · Barbell Bench Press")
             Spacer(Modifier.height(14.dp))
@@ -547,7 +547,7 @@ fun ShotPaywall() = Frame {
 
 @Composable
 fun ShotDataTrust() = Frame {
-    TempoHeader("Settings · data · about")
+    TempoHeader("Data · about")
     Text("MORE", style = MaterialTheme.typography.displayMedium)
     SectionTitle("Your data")
     Slab(Modifier.fillMaxWidth(), accent = Volt) {
