@@ -13,6 +13,9 @@
   optional, off by default, permission-gated, shown live on-watch only, never
   stored or uploaded (the app declares no INTERNET permission)."
 - Health Connect: not used in v1, no Health Connect permissions declared.
+- Data safety: **No data collected / No data shared** (on-device only, no
+  INTERNET permission; heart rate live on-watch only, never stored/synced).
+  Full answers and justification: docs/play/DATA-SAFETY.md.
 
 ## Content rating questionnaire (IARC)
 - Category: Health & Fitness / Utility. No violence, sex, language, gambling,
