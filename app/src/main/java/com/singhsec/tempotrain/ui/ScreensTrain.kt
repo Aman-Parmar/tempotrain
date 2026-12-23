@@ -184,8 +184,7 @@ fun TodayScreen(vm: AppViewModel, onStartRoutine: (Routine) -> Unit, onIntervals
                     }
                     if (vol > 0) Column(horizontalAlignment = Alignment.End) {
                         Text(Units.format(vol, unit).substringBefore(" "),
-                            fontSize = 24.sp, fontWeight = FontWeight.Black,
-                            fontFeatureSettings = "tnum")
+                            fontSize = 24.sp, fontWeight = FontWeight.Black)
                         MicroLabel("${unit.label} volume")
                     }
                 }
@@ -225,8 +224,7 @@ fun TrainScreen(
                 Row(Modifier.padding(start = 20.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(String.format("%02d", index + 1), fontSize = 30.sp,
-                        fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline,
-                        fontFeatureSettings = "tnum")
+                        fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(r.name.uppercase(), style = MaterialTheme.typography.titleLarge,
@@ -338,8 +336,7 @@ fun RoutineDetailScreen(
                 Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Text(String.format("%02d", index + 1), fontSize = 22.sp,
-                            fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline,
-                            fontFeatureSettings = "tnum")
+                            fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.outline)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(re.exerciseName.uppercase(),
@@ -362,8 +359,7 @@ fun RoutineDetailScreen(
                             Column {
                                 MicroLabel("Next target · suggestion", Ink)
                                 Text("${Units.format(suggestion.weightKg, unit)} × ${suggestion.reps}",
-                                    fontSize = 30.sp, fontWeight = FontWeight.Black, color = Ink,
-                                    fontFeatureSettings = "tnum")
+                                    fontSize = 30.sp, fontWeight = FontWeight.Black, color = Ink)
                                 Text(suggestion.reason, style = MaterialTheme.typography.bodySmall,
                                     color = Ink)
                                 Text("Suggestion only — edit freely. Not medical or coaching advice.",
@@ -470,8 +466,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                         fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 2)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(formatClock(elapsed), fontSize = 30.sp, fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum")
+                    Text(formatClock(elapsed), fontSize = 30.sp, fontWeight = FontWeight.Black)
                     MicroLabel("Elapsed")
                     TextButton(onClick = { confirmDiscard = true }) {
                         Text("DISCARD", color = MaterialTheme.colorScheme.error,
@@ -707,8 +702,7 @@ private fun BigStepper(label: String, value: String, onMinus: () -> Unit, onPlus
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StepSlab(Icons.Filled.Remove, "Decrease $label", onMinus)
-            Text(value, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black,
-                fontFeatureSettings = "tnum", maxLines = 1,
+            Text(value, fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.Black, maxLines = 1,
                 modifier = Modifier.weight(1f).semantics {
                     contentDescription = "$label $value"
                 })

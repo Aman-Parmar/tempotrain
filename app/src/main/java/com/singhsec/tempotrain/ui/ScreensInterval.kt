@@ -107,7 +107,7 @@ fun IntervalsScreen(vm: AppViewModel, onPlay: (String, IntervalConfig) -> Unit) 
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(formatClock(config.totalSec()), fontSize = 26.sp,
-                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                            fontWeight = FontWeight.Black)
                         MicroLabel("Total")
                     }
                     Spacer(Modifier.width(12.dp))
@@ -266,7 +266,7 @@ fun IntervalPlayerScreen(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatClock(state.elapsedSec), fontSize = 24.sp,
-                    fontWeight = FontWeight.Black, color = onFlood, fontFeatureSettings = "tnum")
+                    fontWeight = FontWeight.Black, color = onFlood)
                 Text("OF ${formatClock(config.totalSec())}",
                     style = MaterialTheme.typography.labelSmall, color = onFlood.copy(alpha = 0.75f))
             }
@@ -280,7 +280,7 @@ fun IntervalPlayerScreen(
         MicroLabel(label, accent)
         Text(if (state.phase == Phase.DONE) "✓" else formatClock(state.secondsLeftInPhase),
             fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
-            letterSpacing = (-4).sp, color = onFlood, fontFeatureSettings = "tnum", maxLines = 1,
+            letterSpacing = (-4).sp, color = onFlood, maxLines = 1,
             modifier = Modifier.semantics {
                 contentDescription = "$label, ${state.secondsLeftInPhase} seconds remaining"
             })

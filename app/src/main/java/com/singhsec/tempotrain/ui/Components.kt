@@ -158,8 +158,7 @@ fun Readout(label: String, value: String, sub: String = "", modifier: Modifier =
     Column(modifier) {
         MicroLabel(label, accent)
         Text(value, fontSize = valueSize.sp, lineHeight = (valueSize * 1.05).sp,
-            fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 1,
-            fontFeatureSettings = "tnum")
+            fontWeight = FontWeight.Black, letterSpacing = (-1).sp, maxLines = 1)
         if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
     }
@@ -203,8 +202,7 @@ fun NumberStepper(label: String, valueText: String, onMinus: () -> Unit, onPlus:
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StepSlab(Icons.Filled.Remove, "Decrease $label", onMinus)
-            Text(valueText, fontSize = 24.sp, fontWeight = FontWeight.Black,
-                fontFeatureSettings = "tnum", maxLines = 1,
+            Text(valueText, fontSize = 24.sp, fontWeight = FontWeight.Black, maxLines = 1,
                 modifier = Modifier.semantics { contentDescription = "$label $valueText" })
             StepSlab(Icons.Filled.Add, "Increase $label", onPlus, accent)
         }
@@ -365,7 +363,7 @@ fun CountdownRing(text: String, label: String, color: Color, fraction: Float,
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MicroLabel(label, color)
             Text(text, fontSize = 84.sp, lineHeight = 88.sp, fontWeight = FontWeight.Black,
-                letterSpacing = (-2).sp, color = textColor, fontFeatureSettings = "tnum", maxLines = 1)
+                letterSpacing = (-2).sp, color = textColor, maxLines = 1)
         }
     }
 }
@@ -375,7 +373,7 @@ fun BigCountdown(text: String, label: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         MicroLabel(label, color)
         Text(text, fontSize = 120.sp, lineHeight = 122.sp, fontWeight = FontWeight.Black,
-            letterSpacing = (-3).sp, color = color, fontFeatureSettings = "tnum", maxLines = 1,
+            letterSpacing = (-3).sp, color = color, maxLines = 1,
             modifier = Modifier.semantics { contentDescription = "$label, $text remaining" })
     }
 }

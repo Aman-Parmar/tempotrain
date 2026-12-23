@@ -113,8 +113,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                         MicroLabel("Per side", MaterialTheme.colorScheme.primary)
                         Text(if (plan.perSide.isEmpty()) "BAR ONLY"
                             else plan.perSide.joinToString(" + ") { Units.format(it, unit) },
-                            fontSize = 30.sp, fontWeight = FontWeight.Black,
-                            fontFeatureSettings = "tnum", color = MaterialTheme.colorScheme.primary)
+                            fontSize = 30.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
                         Text("Loaded total ${Units.format(plan.achievedKg, unit)}" +
                             if (plan.remainderKg > 0.01) " (${Units.format(plan.remainderKg, unit)} short of target with these plates)" else "",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -145,8 +144,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         for (pct in listOf(95, 90, 85, 80, 75, 70, 65, 60)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
-                                    fontFeatureSettings = "tnum")
+                                Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
                                 Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)) {
                                     Box(Modifier.fillMaxWidth(pct / 100f).height(10.dp)
@@ -155,7 +153,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                                 Spacer(Modifier.width(12.dp))
                                 Text(Units.format(Units.roundToIncrement(
                                     epley * pct / 100.0, weightStepKg(unit)), unit),
-                                    fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+                                    fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -170,8 +168,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                         for (w in Warmup.ramp(targetKg, barKg, weightStepKg(unit))) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (w.percent == 0) "BAR" else "${w.percent}%",
-                                    Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
-                                    fontFeatureSettings = "tnum")
+                                    Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
                                 Box(Modifier.weight(1f).height(12.dp).clip(SlabShape)
                                     .background(MaterialTheme.colorScheme.surfaceVariant)) {
                                     Box(Modifier.fillMaxWidth(
@@ -181,8 +178,7 @@ fun ToolsScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Text("${Units.format(w.weightKg, unit)} × ${w.reps}",
-                                    fontSize = 18.sp, fontWeight = FontWeight.Black,
-                                    fontFeatureSettings = "tnum")
+                                    fontSize = 18.sp, fontWeight = FontWeight.Black)
                             }
                         }
                     }
@@ -306,8 +302,7 @@ private fun PlanSlab(title: String, price: String, sub: String, highlight: Boole
                 Text(sub, style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black,
-                fontFeatureSettings = "tnum", color = if (highlight) Volt
+            Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black, color = if (highlight) Volt
                 else MaterialTheme.colorScheme.onSurface)
         }
     }

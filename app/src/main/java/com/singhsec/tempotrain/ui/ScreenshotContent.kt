@@ -85,8 +85,7 @@ private fun TodayContent() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (vol.isNotEmpty()) Column(horizontalAlignment = Alignment.End) {
-                    Text(vol, fontSize = 24.sp, fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum")
+                    Text(vol, fontSize = 24.sp, fontWeight = FontWeight.Black)
                     MicroLabel("kg volume")
                 }
             }
@@ -138,8 +137,7 @@ fun ShotSession() = Frame {
                 fontWeight = FontWeight.Black, letterSpacing = (-1).sp)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text("24:10", fontSize = 30.sp, fontWeight = FontWeight.Black,
-                fontFeatureSettings = "tnum")
+            Text("24:10", fontSize = 30.sp, fontWeight = FontWeight.Black)
             MicroLabel("Elapsed")
         }
     }
@@ -205,12 +203,12 @@ fun ShotSession() = Frame {
                     Column(Modifier.weight(1.25f)) {
                         MicroLabel("kg")
                         Text("85", fontSize = 40.sp, lineHeight = 42.sp,
-                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                            fontWeight = FontWeight.Black)
                     }
                     Column(Modifier.weight(1f)) {
                         MicroLabel("Reps")
                         Text(reps, fontSize = 40.sp, lineHeight = 42.sp,
-                            fontWeight = FontWeight.Black, fontFeatureSettings = "tnum")
+                            fontWeight = FontWeight.Black)
                     }
                 }
             }
@@ -239,7 +237,7 @@ fun ShotRoutineDetail() = Frame {
             Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
                 Row {
                     Text(index, fontSize = 22.sp, fontWeight = FontWeight.Black,
-                        color = MaterialTheme.colorScheme.outline, fontFeatureSettings = "tnum")
+                        color = MaterialTheme.colorScheme.outline)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.titleLarge)
@@ -254,7 +252,7 @@ fun ShotRoutineDetail() = Frame {
                         Column {
                             MicroLabel("Next target · suggestion", Ink)
                             Text(target, fontSize = 30.sp, fontWeight = FontWeight.Black,
-                                color = Ink, fontFeatureSettings = "tnum")
+                                color = Ink)
                             Text("You hit 8 reps on every set at RPE 8, so add 2.5 kg. " +
                                 "Suggestion only — not medical or coaching advice.",
                                 style = MaterialTheme.typography.bodySmall, color = Ink)
@@ -290,8 +288,7 @@ fun ShotIntervals() = Frame {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(total, fontSize = 26.sp, fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum")
+                    Text(total, fontSize = 26.sp, fontWeight = FontWeight.Black)
                     MicroLabel("Total")
                 }
                 Spacer(Modifier.width(12.dp))
@@ -320,8 +317,7 @@ fun ShotIntervalPlayer() {
                         color = Ink.copy(alpha = 0.75f))
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("2:11", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Ink,
-                        fontFeatureSettings = "tnum")
+                    Text("2:11", fontSize = 24.sp, fontWeight = FontWeight.Black, color = Ink)
                     Text("OF 4:05", style = MaterialTheme.typography.labelSmall,
                         color = Ink.copy(alpha = 0.75f))
                 }
@@ -331,7 +327,7 @@ fun ShotIntervalPlayer() {
             Spacer(Modifier.weight(1f))
             MicroLabel("Work", Ink)
             Text("0:14", fontSize = 150.sp, lineHeight = 152.sp, fontWeight = FontWeight.Black,
-                letterSpacing = (-4).sp, color = Ink, fontFeatureSettings = "tnum")
+                letterSpacing = (-4).sp, color = Ink)
             Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 VoltButton("Pause", Modifier.weight(1.4f), color = Ink, contentColor = Pulse,
@@ -391,7 +387,6 @@ fun ShotProgress() = Frame {
             Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(rank, fontSize = 24.sp, fontWeight = FontWeight.Black,
-                    fontFeatureSettings = "tnum",
                     color = if (top) Volt else MaterialTheme.colorScheme.outline)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
@@ -400,7 +395,6 @@ fun ShotProgress() = Frame {
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(e1rm, fontSize = 32.sp, fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum",
                         color = if (top) Volt else MaterialTheme.colorScheme.onSurface)
                     MicroLabel("Est. 1RM kg")
                 }
@@ -424,8 +418,7 @@ fun ShotTools() = Frame {
                 Readout("Bar", "20", "kg", Modifier.weight(1f))
             }
             MicroLabel("Per side", MaterialTheme.colorScheme.primary)
-            Text("25 kg + 25 kg + 10 kg", fontSize = 30.sp, fontWeight = FontWeight.Black,
-                fontFeatureSettings = "tnum", color = MaterialTheme.colorScheme.primary)
+            Text("25 kg + 25 kg + 10 kg", fontSize = 30.sp, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text("Loaded total 140 kg", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -445,15 +438,14 @@ fun ShotTools() = Frame {
             for ((pct, w) in listOf(90 to "97.5 kg", 80 to "85 kg", 70 to "75 kg",
                                     60 to "65 kg")) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
-                        fontFeatureSettings = "tnum")
+                    Text("$pct%", Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
                     Box(Modifier.weight(1f).height(10.dp).clip(SlabShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)) {
                         Box(Modifier.fillMaxWidth(pct / 100f).height(10.dp)
                             .background(if (pct >= 85) Volt else Volt.copy(alpha = 0.45f)))
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(w, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum")
+                    Text(w, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -468,15 +460,13 @@ fun ShotTools() = Frame {
                 Triple("60%", 0.6f, "85 kg × 5"), Triple("75%", 0.75f, "105 kg × 3"),
                 Triple("90%", 0.9f, "125 kg × 1"))) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(label, Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold,
-                        fontFeatureSettings = "tnum")
+                    Text(label, Modifier.width(52.dp), fontWeight = FontWeight.ExtraBold)
                     Box(Modifier.weight(1f).height(12.dp).clip(SlabShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)) {
                         Box(Modifier.fillMaxWidth(frac).height(12.dp).background(RestAmber))
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text(w, fontSize = 18.sp, fontWeight = FontWeight.Black,
-                        fontFeatureSettings = "tnum")
+                    Text(w, fontSize = 18.sp, fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -553,7 +543,6 @@ fun ShotPaywall() = Frame {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(price, fontSize = 28.sp, fontWeight = FontWeight.Black,
-                    fontFeatureSettings = "tnum",
                     color = if (hl) Volt else MaterialTheme.colorScheme.onSurface)
             }
         }

@@ -164,7 +164,7 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                         Row(Modifier.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text(String.format("%02d", rank + 1), fontSize = 24.sp,
-                                fontWeight = FontWeight.Black, fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.Black,
                                 color = if (rank == 0) Volt else MaterialTheme.colorScheme.outline)
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
@@ -175,7 +175,6 @@ fun ProgressScreen(vm: AppViewModel, onPaywall: () -> Unit) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(Units.format(e1rm, unit).substringBefore(" "),
                                     fontSize = 32.sp, fontWeight = FontWeight.Black,
-                                    fontFeatureSettings = "tnum",
                                     color = if (rank == 0) Volt
                                             else MaterialTheme.colorScheme.onSurface)
                                 MicroLabel("Est. 1RM ${unit.label}")
