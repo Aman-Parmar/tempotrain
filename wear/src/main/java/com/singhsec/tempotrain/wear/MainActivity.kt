@@ -52,6 +52,7 @@ import androidx.wear.compose.material.Colors
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
+import androidx.wear.compose.material.Switch
 import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
@@ -499,6 +500,7 @@ private fun SettingsScreen(hrEnabled: Boolean, onToggleHr: (Boolean) -> Unit, on
                     },
                     label = { Text("Heart rate") },
                     secondaryLabel = { Text("Live bpm in workouts, on-watch only") },
+                    toggleControl = { Switch(checked = hrEnabled && permissionGranted, onCheckedChange = null) },
                     modifier = Modifier.fillMaxWidth(0.92f)
                 )
             }

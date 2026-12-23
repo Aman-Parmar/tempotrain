@@ -210,7 +210,7 @@ fun PaywallScreen(vm: AppViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun PlanButton(title: String, price: String, sub: String, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), onClick = onClick) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
@@ -259,7 +259,7 @@ fun SettingsScreen(vm: AppViewModel, onPaywall: () -> Unit, onLibrary: () -> Uni
             Text("More", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
         }
         item {
-            Card(Modifier.fillMaxWidth(), onClick = onPaywall) {
+            Card(onClick = onPaywall, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(if (isPro) "TempoTrain Pro — active" else "TempoTrain Pro",

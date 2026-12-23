@@ -7,6 +7,6 @@
     <path android:fillColor="#FFFFFF" android:pathData="M75,34 h7 v40 h-7 z"/>
     <path android:fillColor="#3DDC84" android:pathData="M14,42 h6 v24 h-6 z"/>
     <path android:fillColor="#3DDC84" android:pathData="M88,42 h6 v24 h-6 z"/>
-    <path android:strokeColor="#0B0F0C" android:strokeWidth="4" android:strokeLineCap="round"
-        android:pathData="M38,54 h10 l4,-9 l6,18 l4,-9 h8"/>
+    <path android:strokeColor="#FFC857" android:strokeWidth="4" android:strokeLineCap="round"
+        android:pathData="M36,54 h9 l5,-13 l7,26 l5,-13 h10"/>
 </vector>

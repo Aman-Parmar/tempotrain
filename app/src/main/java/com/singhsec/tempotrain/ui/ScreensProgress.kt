@@ -230,7 +230,7 @@ fun LibraryScreen(
             }
         }
         items(filtered) { e ->
-            Card(Modifier.fillMaxWidth(), onClick = { onPick?.invoke(e) }) {
+            Card(onClick = { onPick?.invoke(e) }, modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(e.name, style = MaterialTheme.typography.titleMedium)

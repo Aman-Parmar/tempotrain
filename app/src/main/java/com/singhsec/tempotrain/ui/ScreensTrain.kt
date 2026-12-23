@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
@@ -162,7 +163,7 @@ fun TrainScreen(
         }
         items(routines) { r ->
             val items = routineExercises.filter { it.routineId == r.id }
-            Card(Modifier.fillMaxWidth(), onClick = { onOpenRoutine(r) }) {
+            Card(onClick = { onOpenRoutine(r) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -409,7 +410,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                     }) { Text("Warm-up sets") }
                 }
             }
-            items(sets, key = { "s-${it.exerciseName}-${it.setIndex}-${it.warmup}-${sets.indexOf(it)}" }) { set ->
+            itemsIndexed(sets, key = { idx, s -> "s-$exercise-$idx-${s.warmup}" }) { _, set ->
                 Card(Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
                         containerColor = if (set.done) MaterialTheme.colorScheme.surfaceVariant
