@@ -72,15 +72,15 @@ private val Type = Typography(
     headlineLarge = display(34),
     headlineMedium = display(27),
     headlineSmall = display(22),
-    titleLarge = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
-    titleSmall = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp),
-    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
-    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
+    titleLarge = TextStyle(fontFeatureSettings = "tnum", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontFeatureSettings = "tnum", fontSize = 16.sp, fontWeight = FontWeight.Bold),
+    titleSmall = TextStyle(fontFeatureSettings = "tnum", fontSize = 14.sp, fontWeight = FontWeight.Bold),
+    bodyLarge = TextStyle(fontFeatureSettings = "tnum", fontSize = 16.sp, lineHeight = 22.sp),
+    bodyMedium = TextStyle(fontFeatureSettings = "tnum", fontSize = 14.sp, lineHeight = 20.sp),
+    bodySmall = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.5.sp, lineHeight = 17.sp),
+    labelLarge = TextStyle(fontFeatureSettings = "tnum", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.8.sp),
+    labelMedium = TextStyle(fontFeatureSettings = "tnum", fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp),
+    labelSmall = TextStyle(fontFeatureSettings = "tnum", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.6.sp)
 )
 
 private val TempoShapes = Shapes(
