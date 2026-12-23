@@ -50,14 +50,14 @@ object Exporter {
         sb.append(routines.joinToString(",") { r ->
             val items = routineExercises.filter { it.routineId == r.id }.joinToString(",") { re ->
                 "{\"exercise\":${q(re.exerciseName)},\"sets\":${re.sets},\"repBottom\":${re.repBottom},\"repTop\":${re.repTop}," +
-                    "\"targetWeightKg\":${re.targetWeightKg},\"targetRpe\":${re.targetRpe},\"restSec\":${re.restSec},\"superset\":${q(re.supersetGroup)}}"
+                    "\"targetWeightKg\":${finite(re.targetWeightKg)},\"targetRpe\":${finite(re.targetRpe)},\"restSec\":${re.restSec},\"superset\":${q(re.supersetGroup)}}"
             }
             "{\"name\":${q(r.name)},\"dayLabel\":${q(r.dayLabel)},\"program\":${q(r.program)},\"items\":[$items]}"
         })
         sb.append("],\"sessions\":[")
         sb.append(sessions.joinToString(",") { s ->
             val items = sets.filter { it.sessionId == s.id }.joinToString(",") { l ->
-                "{\"exercise\":${q(l.exerciseName)},\"set\":${l.setIndex},\"weightKg\":${l.weightKg},\"reps\":${l.reps}," +
+                "{\"exercise\":${q(l.exerciseName)},\"set\":${l.setIndex},\"weightKg\":${finite(l.weightKg)},\"reps\":${l.reps}," +
                     "\"rpe\":${l.rpe?.takeIf { it.isFinite() }?.toString() ?: "null"},\"warmup\":${l.warmup},\"superset\":${q(l.supersetGroup)},\"completedAt\":${l.completedAt}}"
             }
             "{\"name\":${q(s.name)},\"startedAt\":${s.startedAt},\"endedAt\":${s.endedAt ?: s.startedAt}," +
