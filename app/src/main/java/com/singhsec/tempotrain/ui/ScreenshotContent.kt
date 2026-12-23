@@ -245,8 +245,7 @@ fun ShotRoutineDetail() = Frame {
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.titleLarge)
                         Text(meta, style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (target.isNotEmpty()) {

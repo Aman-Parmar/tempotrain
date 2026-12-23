@@ -338,8 +338,7 @@ fun RoutineDetailScreen(
                                 " · REST ${formatClock(re.restSec)}" +
                                 if (superset) " · SUPERSET ${re.supersetGroup}" else "",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        else MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         IconButton(onClick = { vm.deleteRoutineExercise(re.id) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Remove ${re.exerciseName}")
@@ -527,8 +526,7 @@ fun SessionScreen(vm: AppViewModel, onAddExercise: () -> Unit, onDone: () -> Uni
                                 "EST. 1RM TODAY ${Units.format(best, unit).uppercase()} (ESTIMATE)"
                             else "${sets.count { it.done }}/${sets.size} SETS",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     GhostButton("Warm-up", height = 48.dp, onClick = {
                         if (sets.any { it.warmup }) return@GhostButton
