@@ -52,3 +52,7 @@ packaging, no-INTERNET merged manifest, screenshot renders. Real hardware is
 still needed to prove: watch heart-rate accuracy, haptic feel/timing, Data
 Layer sync between a specific phone/watch pair, Tile/complication rendering
 on a watch face, and Play Billing purchase flows in a Play track.
+
+## License
+
+Proprietary. All rights reserved. See [LICENSE](LICENSE). No commercial use without written permission.
